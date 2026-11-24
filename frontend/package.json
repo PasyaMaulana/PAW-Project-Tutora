@@ -1,0 +1,15 @@
+{
+  "name": "paw-project-tutora-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend Tutora - View EJS, JavaScript browser, dan Tailwind CSS (dirender oleh backend Express)",
+  "author": "Kelompok 4",
+  "license": "ISC",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i src/styles.css -o public/css/tailwind.css --minify",
+    "dev": "tailwindcss -c tailwind.config.js -i src/styles.css -o public/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.19"
+  }
+}

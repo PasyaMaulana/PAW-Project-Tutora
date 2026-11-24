@@ -1,0 +1,27 @@
+/*
+ * Sumber CSS Tutora. Jangan edit public/css/tailwind.css secara langsung,
+ * file itu hasil build: jalankan "npm run build" (atau "npm run dev" saat mengembangkan).
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Scrollbar tipis bertema warna Tutora (teal) - Chrome, Edge, Safari */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(13, 148, 136, 0.35); /* brand-600 transparan */
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: rgba(13, 148, 136, 0.65); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  textarea::-webkit-scrollbar { width: 6px; }
+
+  /* Firefox (tidak mendukung ::-webkit-scrollbar) */
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: rgba(13, 148, 136, 0.45) transparent; }
+  }
+}
