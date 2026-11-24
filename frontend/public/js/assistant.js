@@ -123,19 +123,35 @@
     return appendRow(row);
   }
 
+  // Judul peringatan untuk jawaban yang ditolak guardrail
+  const BLOCK_NOTICE = {
+    out_of_scope: { title: 'Di luar cakupan pembelajaran', icon: 'lucide:circle-slash' },
+    injection: { title: 'Permintaan ditolak', icon: 'lucide:shield-alert' },
+    safety: { title: 'Tidak dapat dijawab', icon: 'lucide:shield-alert' },
+  };
+
   function addAiBubble(text, options) {
     options = options || {};
     const bubbleClass = options.blocked
       ? 'bg-amber-50 border border-amber-200 text-amber-900'
       : 'bg-slate-100 text-slate-800';
+    const notice = options.blocked ? (BLOCK_NOTICE[options.reason] || BLOCK_NOTICE.out_of_scope) : null;
     const row = document.createElement('div');
     row.className = 'flex gap-3';
     row.innerHTML =
       LOGO_AVATAR +
       '<div class="min-w-0 max-w-[85%]">' +
         '<div class="ai-answer rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed break-words space-y-2 ' + bubbleClass + '">' +
+          (notice
+            ? '<p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-700">' +
+                '<iconify-icon icon="' + notice.icon + '" width="14" height="14"></iconify-icon>' + notice.title +
+              '</p>'
+            : '') +
           md.render(text) +
         '</div>' +
+        (notice
+          ? '<p class="mt-1 text-[11px] text-slate-400">Jawaban ini tidak disimpan ke riwayat belajar.</p>'
+          : '') +
       '</div>';
     return appendRow(row);
   }
@@ -319,7 +335,7 @@
     }
 
     if (res.data.blocked) {
-      addAiBubble(res.data.reply, { blocked: true }); // Penolakan guardrail tidak disimpan ke riwayat
+      addAiBubble(res.data.reply, { blocked: true, reason: res.data.reason }); // Penolakan guardrail tidak disimpan ke riwayat
       return finishTurn();
     }
 
@@ -345,7 +361,7 @@
       return finishTurn();
     }
 
-    const row = addAiBubble(res.data.reply, { blocked: res.data.blocked });
+    const row = addAiBubble(res.data.reply, { blocked: res.data.blocked, reason: res.data.reason });
     if (!res.data.blocked) {
       attachActionBar(row);
       saveToHistory(session, { type: 'qa', mode: mode, question: action.prompt, answer: res.data.reply, level: currentLevel() });
