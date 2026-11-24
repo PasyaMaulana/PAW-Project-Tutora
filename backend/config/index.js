@@ -1,6 +1,6 @@
 const path = require('path');
-// File .env berada di root project (satu tingkat di atas folder backend)
-require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env'), quiet: true });
+// File .env milik backend berada di backend/.env
+require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
 
 module.exports = {
   appName: 'Tutora',
