@@ -1,6 +1,8 @@
 const gemini = require('../config/gemini');
 const { DEFAULT_LEVELS, parseId } = require('../utils/format');
-const { isPromptInjection, sanitizeMessage, BLOCKED_REPLY } = require('../utils/promptGuard');
+const {
+  isPromptInjection, isOutOfScopeRequest, sanitizeMessage, BLOCKED_REPLY, OUT_OF_SCOPE_REPLY,
+} = require('../utils/promptGuard');
 
 /**
  * Mode permintaan ke AI Tutor:
@@ -134,7 +136,15 @@ module.exports = (req, res, next) => {
   if (historyCheck.injected || (message && isPromptInjection(message))) {
     return res.json({
       success: true,
-      data: { mode, reply: BLOCKED_REPLY, blocked: true },
+      data: { mode, reply: BLOCKED_REPLY, blocked: true, reason: 'injection' },
+    });
+  }
+
+  // Permintaan di luar cakupan (aplikasi/program utuh, mengerjakan tugas) ditolak tanpa memanggil Gemini
+  if (message && isOutOfScopeRequest(message)) {
+    return res.json({
+      success: true,
+      data: { mode, reply: OUT_OF_SCOPE_REPLY, blocked: true, reason: 'out_of_scope' },
     });
   }
 
