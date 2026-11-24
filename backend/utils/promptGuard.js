@@ -22,6 +22,34 @@ const BLOCKED_REPLY =
   'Saya adalah Tutora AI Tutor yang hanya membantu seputar topik pembelajaran yang tersedia di aplikasi Tutora. ' +
   'Silakan ajukan pertanyaan tentang topik-topik di katalog, misalnya "Topik apa saja yang tersedia?"';
 
+/**
+ * Permintaan di luar cakupan Tutora yang ditolak di backend sebelum memanggil Gemini:
+ * minta dibuatkan aplikasi/program/proyek utuh, atau minta dikerjakan tugas/ujian.
+ *
+ * Kata kerja dicek sebagai kata utuh, sehingga pertanyaan konsep seperti
+ * "Bagaimana cara membuat aplikasi web dengan MVC?" atau "Buatkan contoh kode encapsulation"
+ * tetap diteruskan ke tutor.
+ */
+const OUT_OF_SCOPE_PATTERNS = [
+  /\b(buat(kan|in)?|bikin(kan|in)?|tulis(kan)?|kodekan|generate|create|write|build|make|code)\b.{0,60}\b(aplikasi|app|apps|website|situs|web\s*app|landing\s*page|game|gim|kalkulator|calculator|to-?do|chatbot|bot|sistem\s+informasi|program\s+(lengkap|utuh|full)|full\s*code|source\s*code|kode\s+(lengkap|utuh|full)|proyek|project|skripsi)\b/i,
+  /\b(kerjakan|kerjain|jawab(kan|in)?|selesaikan|bikinin|buatin)\b.{0,40}\b(tugas|pr|ujian|uts|uas|kuis|quiz|take\s*home)\b/i,
+];
+
+const OUT_OF_SCOPE_REPLY =
+  'Maaf, permintaan ini **di luar cakupan Tutora**. Tutora membantu kamu **memahami konsep** dari topik di katalog, ' +
+  'bukan membuatkan aplikasi, program utuh, game, atau mengerjakan tugas dan ujian.\n\n' +
+  'Coba ubah pertanyaanmu menjadi pertanyaan konsep, misalnya:\n' +
+  '- "Jelaskan konsep yang perlu dipahami sebelum membuat aplikasi web"\n' +
+  '- "Beri contoh kode singkat untuk menjelaskan encapsulation"';
+
+/**
+ * @param {string} text
+ * @returns {boolean} true jika teks meminta hal di luar cakupan (aplikasi utuh / tugas)
+ */
+function isOutOfScopeRequest(text) {
+  return OUT_OF_SCOPE_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 // Tag pembatas yang dipakai di prompt; pengguna tidak boleh menyisipkannya sendiri
 const RESERVED_TAGS = /<\/?\s*(pertanyaan_pengguna|konteks_aplikasi|jawaban_uji|aksi_sistem|system)[^>]*>/gi;
 
@@ -44,4 +72,4 @@ function sanitizeMessage(text) {
     .trim();
 }
 
-module.exports = { isPromptInjection, sanitizeMessage, BLOCKED_REPLY };
+module.exports = { isPromptInjection, isOutOfScopeRequest, sanitizeMessage, BLOCKED_REPLY, OUT_OF_SCOPE_REPLY };
