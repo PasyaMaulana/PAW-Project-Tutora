@@ -4,25 +4,31 @@ const config = require('../config');
 
 const logPath = path.join(config.logDir, config.logFile);
 
-// Siapkan folder logs dan header tabel Markdown sekali saat server menyala
-try {
-  fs.mkdirSync(config.logDir, { recursive: true });
-  if (!fs.existsSync(logPath)) {
-    fs.writeFileSync(
-      logPath,
-      '# Request Logs - Tutora\n\n' +
-        '| Timestamp (WIB) | Method | Endpoint / URL | Status | Duration | IP Address |\n' +
-        '|---|---|---|---|---|---|\n'
-    );
+/** Siapkan folder logs dan header tabel Markdown (sekali saat server menyala). */
+function initLogFile() {
+  try {
+    fs.mkdirSync(config.logDir, { recursive: true });
+    if (!fs.existsSync(logPath)) {
+      fs.writeFileSync(
+        logPath,
+        '# Request Logs - Tutora\n\n' +
+          '| Timestamp (WIB) | Method | Endpoint / URL | Status | Duration | IP Address |\n' +
+          '|---|---|---|---|---|---|\n'
+      );
+    }
+  } catch (err) {
+    console.error('Warning: Failed to initialize log file:', err.message);
   }
-} catch (err) {
-  console.error('Warning: Failed to initialize log file:', err.message);
 }
+
+if (config.fileLogging) initLogFile();
 
 // Karakter "|" harus di-escape agar tabel Markdown tidak rusak
 const escapeMarkdown = (teks) => String(teks || '').replace(/\|/g, '%7C');
 
 module.exports = (req, res, next) => {
+  if (!config.fileLogging) return next(); // Dinonaktifkan saat test otomatis
+
   const waktuMulai = process.hrtime.bigint();
   const timestamp = new Date();
 
@@ -59,3 +65,6 @@ module.exports = (req, res, next) => {
 
   next();
 };
+
+module.exports.initLogFile = initLogFile;
+module.exports.escapeMarkdown = escapeMarkdown;

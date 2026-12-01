@@ -8,5 +8,8 @@ module.exports = {
   port: process.env.PORT || 3000,
   logDir: path.join(__dirname, '..', 'logs'),
   logFile: 'logger.md',
+  // Saat test otomatis (NODE_ENV=test) log request & metrik tidak ditulis ke file,
+  // agar log asli di backend/logs tidak tercampur data pengujian.
+  fileLogging: process.env.NODE_ENV !== 'test',
 };
 

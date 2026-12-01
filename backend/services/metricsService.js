@@ -14,10 +14,12 @@ const config = require('../config');
 const METRICS_FILE = path.join(config.logDir, 'chat-metrics.jsonl');
 const TARGET_RESPONSE_MS = 10000;
 
-try {
-  fs.mkdirSync(config.logDir, { recursive: true });
-} catch (err) {
-  console.error('Warning: Failed to initialize metrics directory:', err.message);
+if (config.fileLogging) {
+  try {
+    fs.mkdirSync(config.logDir, { recursive: true });
+  } catch (err) {
+    console.error('Warning: Failed to initialize metrics directory:', err.message);
+  }
 }
 
 /**
@@ -25,6 +27,7 @@ try {
  *           model?: string|null, sessionId?: string|null }} entry
  */
 function record(entry) {
+  if (!config.fileLogging) return; // Dinonaktifkan saat test otomatis
   const line = JSON.stringify({
     time: new Date().toISOString(),
     mode: entry.mode,

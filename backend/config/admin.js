@@ -25,5 +25,10 @@ module.exports = {
   sessionSecret,
   cookieName: 'tutora_admin',
   sessionMaxAgeMs: 2 * 60 * 60 * 1000, // 2 jam
-  loginRateLimit: { windowMs: 60 * 1000, max: 5, message: 'Terlalu banyak percobaan login. Silakan coba lagi dalam 1 menit.' },
+  // Batas percobaan login per IP per menit (bisa diatur lewat .env, default 5)
+  loginRateLimit: {
+    windowMs: 60 * 1000,
+    max: Number(process.env.ADMIN_LOGIN_LIMIT_PER_MINUTE) || 5,
+    message: 'Terlalu banyak percobaan login. Silakan coba lagi dalam 1 menit.',
+  },
 };

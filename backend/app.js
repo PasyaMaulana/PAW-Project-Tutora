@@ -66,36 +66,50 @@ app.use((err, req, res, next) => {
   res.status(500).send('500 - Terjadi kesalahan internal pada server');
 });
 
-// Jalankan server Express
-const server = app.listen(config.port, () => {
-  console.log(`====================================================`);
-  console.log(`🚀 ${config.appName} berjalan di port ${config.port}`);
-  console.log(`🌐 Frontend     : http://localhost:${config.port}`);
-  console.log(`📡 API Status   : http://localhost:${config.port}/api/status`);
-  console.log(`📚 API Topics   : http://localhost:${config.port}/api/topics`);
-  console.log(`🤖 API Chat     : POST http://localhost:${config.port}/api/chat`);
-  console.log(`📊 API Metrics  : http://localhost:${config.port}/api/chat/metrics`);
-  console.log(`💬 AI Tutor     : http://localhost:${config.port}/assistant`);
-  console.log(`🕘 Riwayat      : http://localhost:${config.port}/riwayat`);
-  console.log(`🔐 Admin        : http://localhost:${config.port}/admin`);
-  console.log(`====================================================`);
-});
-
-// Cek status koneksi PostgreSQL dan sinkronisasi tabel
-sequelize.authenticate()
-  .then(async () => {
-    console.log('✅ Koneksi ke database PostgreSQL berhasil.');
-    try {
-      await sequelize.sync({ alter: true });
-      console.log('✅ Sinkronisasi tabel model ke database PostgreSQL selesai.');
-    } catch (syncErr) {
-      console.warn('⚠️  Peringatan saat sinkronisasi model:', syncErr.message);
-    }
-  })
-  .catch((error) => {
-    console.warn('⚠️  Peringatan: Belum dapat terhubung ke database PostgreSQL.');
-    console.warn('   Pastikan server PostgreSQL aktif dan cek konfigurasi di file .env.');
-    console.warn('   (Aplikasi tetap dapat berjalan untuk pengujian status/routing).');
+/**
+ * Menyalakan server Express dan mengecek koneksi PostgreSQL.
+ * Dipisah dari pembuatan app agar test (Supertest) bisa memakai app
+ * tanpa membuka port dan tanpa konek ke database sungguhan.
+ */
+function start() {
+  const server = app.listen(config.port, () => {
+    console.log(`====================================================`);
+    console.log(`🚀 ${config.appName} berjalan di port ${config.port}`);
+    console.log(`🌐 Frontend     : http://localhost:${config.port}`);
+    console.log(`📡 API Status   : http://localhost:${config.port}/api/status`);
+    console.log(`📚 API Topics   : http://localhost:${config.port}/api/topics`);
+    console.log(`🤖 API Chat     : POST http://localhost:${config.port}/api/chat`);
+    console.log(`📊 API Metrics  : http://localhost:${config.port}/api/chat/metrics`);
+    console.log(`💬 AI Tutor     : http://localhost:${config.port}/assistant`);
+    console.log(`🕘 Riwayat      : http://localhost:${config.port}/riwayat`);
+    console.log(`🔐 Admin        : http://localhost:${config.port}/admin`);
+    console.log(`====================================================`);
   });
 
+  // Cek status koneksi PostgreSQL dan sinkronisasi tabel
+  sequelize.authenticate()
+    .then(async () => {
+      console.log('✅ Koneksi ke database PostgreSQL berhasil.');
+      try {
+        await sequelize.sync({ alter: true });
+        console.log('✅ Sinkronisasi tabel model ke database PostgreSQL selesai.');
+      } catch (syncErr) {
+        console.warn('⚠️  Peringatan saat sinkronisasi model:', syncErr.message);
+      }
+    })
+    .catch(() => {
+      console.warn('⚠️  Peringatan: Belum dapat terhubung ke database PostgreSQL.');
+      console.warn('   Pastikan server PostgreSQL aktif dan cek konfigurasi di file .env.');
+      console.warn('   (Aplikasi tetap dapat berjalan untuk pengujian status/routing).');
+    });
+
+  return server;
+}
+
+// Server hanya dinyalakan saat file dijalankan langsung (npm run dev / npm start)
+if (require.main === module) {
+  start();
+}
+
 module.exports = app;
+module.exports.start = start;
