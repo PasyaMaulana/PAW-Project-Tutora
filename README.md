@@ -52,9 +52,15 @@ PAW-Project-Tutora/
 │   │   ├── promptGuard.js        # Deteksi prompt injection, permintaan di luar cakupan & sanitasi teks
 │   │   ├── topicValidator.js     # Validasi data topik (level, ikon, panjang teks)
 │   │   └── seed.js               # Seeder data awal topik
-│   ├── app.js                    # Entry point Express server
+│   ├── tests/
+│   │   ├── unit/                 # Unit test: controllers, services, models, utils & middleware
+│   │   ├── integration/          # Integration test endpoint HTTP (Supertest)
+│   │   ├── fixtures/             # Data contoh topik, admin & respons Gemini
+│   │   └── setup/test-setup.js   # Environment khusus pengujian
+│   ├── app.js                    # Pembuatan app Express (server dinyalakan lewat start())
+│   ├── vitest.config.js          # Konfigurasi Vitest & code coverage
 │   ├── .env / .env.example       # Variabel environment backend (database, Gemini, admin)
-│   └── package.json              # Dependensi & scripts backend (start, dev, seed)
+│   └── package.json              # Dependensi & scripts backend (start, dev, seed, test)
 ├── frontend/
 │   ├── src/
 │   │   └── styles.css            # Sumber CSS (direktif Tailwind & scrollbar bertema)
@@ -92,6 +98,8 @@ PAW-Project-Tutora/
 │           ├── modal.js          # Controller modal konfirmasi
 │           ├── combobox.js       # Logika dropdown kategori (cari, pilih, buat baru, keyboard)
 │           └── nav-spy.js        # Penanda menu aktif di beranda mengikuti posisi scroll
+├── tugas/
+│   └── week11-tugas.md           # Dokumentasi hasil unit test, integration test & coverage
 ├── .gitignore
 └── README.md
 ```
@@ -426,6 +434,28 @@ M-04 sampai M-06 diukur lewat uji coba pengguna & kuesioner (di luar aplikasi).
 | Uji Pemahamanku | `mode: quiz` + `history` | Tepat 3 pertanyaan singkat |
 | Evaluasi uji | `mode: evaluate` + `quiz` | Status & feedback per jawaban + skor |
 | Rate limit | > 10 request/menit dari IP yang sama | `429` + `Retry-After` |
+
+---
+
+## 🧪 Testing (Unit, Integration & Coverage)
+
+Backend diuji dengan **Vitest** (test runner), **Supertest** (HTTP request ke app Express tanpa membuka port), dan **@vitest/coverage-v8** (code coverage). Database PostgreSQL dan Google Gemini API **di-mock**, sehingga test tidak butuh koneksi database, tidak memakai kuota Gemini, dan tidak mengubah data asli. Saat test berjalan (`NODE_ENV=test`), log request dan metrik tidak ditulis ke `backend/logs/`.
+
+Jalankan dari folder `backend/`:
+```bash
+npm test                   # seluruh test
+npm run test:unit          # hanya unit test
+npm run test:integration   # hanya integration test
+npm run test:coverage      # seluruh test + laporan coverage (HTML di backend/coverage/)
+npm run test:watch         # mode watch saat development
+```
+
+| Jenis | Cakupan |
+| :--- | :--- |
+| **Unit test** | `utils` (validator topik, prompt guard, format), middleware (validasi chat, rate limiter, autentikasi admin, logger), `services` (Gemini & metrik), `controllers`, dan `models` |
+| **Integration test** | CRUD `/api/topics` (termasuk proteksi `X-Admin-Key`), login & kelola topik di area Admin, alur Chat AI `POST /api/chat` (guardrail, model cadangan, Uji Pemahamanku), serta render halaman web |
+
+Hasil pengujian dan screenshot didokumentasikan di [`tugas/week11-tugas.md`](tugas/week11-tugas.md).
 
 ---
 
