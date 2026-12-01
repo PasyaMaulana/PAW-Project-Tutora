@@ -36,16 +36,17 @@ Data contoh untuk pengujian disimpan di `backend/tests/fixtures/` dan konfiguras
 
 ## Screenshot 1 — Unit Testing
 
-<!-- Tempel screenshot hasil perintah: npm run test:unit -->
+<img width="1919" height="560" alt="image" src="https://github.com/user-attachments/assets/81487371-a0ff-41fc-ba3b-4d58fb04b7ca" />
 
 ---
 
 ## Screenshot 2 — Integration Testing
 
-<!-- Tempel screenshot hasil perintah: npm run test:integration -->
+<img width="1919" height="349" alt="image" src="https://github.com/user-attachments/assets/030849f6-7c34-4053-b02f-9f639c63a9de" />
 
 ---
 
 ## Screenshot 3 — Code Coverage
 
-<!-- Tempel screenshot hasil perintah: npm run test:coverage (tabel Statements, Branches, Functions, Lines) -->
+<img width="1919" height="661" alt="image" src="https://github.com/user-attachments/assets/2e7d8cf5-0a3d-4cac-9b83-686ec4f6948e" />
+<img width="1919" height="746" alt="image" src="https://github.com/user-attachments/assets/4cef563f-6efd-404e-8102-e06f3b4408cb" />
