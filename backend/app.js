@@ -45,22 +45,30 @@ app.use((req, res) => {
   res.status(404).send('404 Not Found - Halaman tidak ditemukan');
 });
 
+// Pesan untuk kesalahan dari sisi pengguna (status 4xx) yang dilempar Express / body parser
+const CLIENT_ERROR_MESSAGES = {
+  'entity.parse.failed': 'Format JSON pada request body tidak valid',
+  'entity.too.large': 'Ukuran request terlalu besar',
+};
+
 // Penanganan Global Error
 app.use((err, req, res, next) => {
-  // Body JSON tidak valid (misalnya dari Postman) dianggap kesalahan input, bukan error server
-  if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({
-      success: false,
-      message: 'Format JSON pada request body tidak valid',
-    });
+  const isApi = req.originalUrl.startsWith('/api');
+  const status = err.status || err.statusCode;
+
+  // Kesalahan input pengguna (JSON rusak, body terlalu besar, dll.) dibalas 4xx, bukan 500
+  if (status >= 400 && status < 500) {
+    const message = CLIENT_ERROR_MESSAGES[err.type] || 'Request tidak valid';
+    if (isApi) return res.status(status).json({ success: false, message });
+    return res.status(status).send(`${status} - ${message}`);
   }
 
+  // Error tak terduga: detail hanya dicatat di server, tidak dikirim ke pengguna
   console.error('Internal server error:', err);
-  if (req.originalUrl.startsWith('/api')) {
+  if (isApi) {
     return res.status(500).json({
       success: false,
       message: 'Internal server error',
-      error: err.message,
     });
   }
   res.status(500).send('500 - Terjadi kesalahan internal pada server');
