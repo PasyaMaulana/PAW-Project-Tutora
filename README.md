@@ -34,6 +34,7 @@ PAW-Project-Tutora/
 │   │   ├── logger.js             # Middleware logger (console & markdown)
 │   │   ├── adminAuth.js          # Sesi admin (cookie bertanda tangan) & proteksi halaman/API admin
 │   │   ├── rateLimiter.js        # Rate limiter per IP untuk /api/chat & login admin (F-04, F-11)
+│   │   ├── securityHeaders.js    # Header keamanan helmet & Content Security Policy (Week 12)
 │   │   └── validateChatInput.js  # Validasi mode, pesan, riwayat, jawaban uji & prompt injection (F-04)
 │   ├── models/
 │   │   ├── index.js              # Inisialisasi Sequelize & ekspor model
@@ -50,7 +51,7 @@ PAW-Project-Tutora/
 │   ├── utils/
 │   │   ├── format.js             # Helper format tanggal, parsing levels, validasi ID
 │   │   ├── promptGuard.js        # Deteksi prompt injection, permintaan di luar cakupan & sanitasi teks
-│   │   ├── topicValidator.js     # Validasi data topik (level, ikon, panjang teks)
+│   │   ├── topicValidator.js     # Validasi data topik & kata pencarian (level, ikon, panjang teks)
 │   │   └── seed.js               # Seeder data awal topik
 │   ├── tests/
 │   │   ├── unit/                 # Unit test: controllers, services, models, utils & middleware
@@ -80,7 +81,7 @@ PAW-Project-Tutora/
 │   │   ├── topics/
 │   │   │   ├── create.ejs        # Form tambah topik (CREATE)
 │   │   │   └── edit.ejs          # Form ubah & hapus topik (UPDATE & DELETE)
-│   │   ├── index.ejs             # Beranda: hero, cara belajar, fitur, katalog topik hanya-lihat (READ)
+│   │   ├── index.ejs             # Beranda: hero, cara belajar, fitur, pencarian & katalog topik hanya-lihat (READ)
 │   │   ├── assistant.ejs         # Halaman AI Tutor (chat, aksi lanjutan, pop-up mode fokus Uji Pemahamanku)
 │   │   └── history.ejs           # Halaman Riwayat Belajar
 │   └── public/
@@ -97,9 +98,13 @@ PAW-Project-Tutora/
 │           ├── markdown.js       # Renderer Markdown aman (escape HTML)
 │           ├── modal.js          # Controller modal konfirmasi
 │           ├── combobox.js       # Logika dropdown kategori (cari, pilih, buat baru, keyboard)
-│           └── nav-spy.js        # Penanda menu aktif di beranda mengikuti posisi scroll
+│           ├── nav-spy.js        # Penanda menu aktif di beranda mengikuti posisi scroll
+│           ├── catalog.js        # Tombol "Mulai Bimbingan" di katalog beranda
+│           ├── topic-form.js     # Pilihan & pratinjau ikon di form tambah/edit topik
+│           └── ui.js             # Tutup notifikasi & tampilkan/sembunyikan kata sandi
 ├── tugas/
-│   └── week11-tugas.md           # Dokumentasi hasil unit test, integration test & coverage
+│   ├── week11-tugas.md           # Dokumentasi hasil unit test, integration test & coverage
+│   └── week12-tugas.md           # Dokumentasi pengujian keamanan (validasi, sanitasi, escape, SQLi, XSS)
 ├── .gitignore
 └── README.md
 ```
@@ -201,6 +206,7 @@ Backend menyediakan endpoint REST API yang terhubung langsung ke database Postgr
 | :--- | :--- | :--- | :--- |
 | **GET** | `/api/status` | Mengecek uptime server & status koneksi database | 200 OK |
 | **GET** | `/api/topics` | Mengambil seluruh data topik dari database | 200 OK |
+| **GET** | `/api/topics?q=kata` | Mencari topik berdasarkan nama, kategori, atau deskripsi (maks. 100 karakter) | 200 OK / 400 Bad Request |
 | **GET** | `/api/topics/:id` | Mengambil detail 1 topik berdasarkan ID | 200 OK / 404 Not Found |
 | **POST** 🔐 | `/api/topics` | Menambahkan topik baru ke database | 201 Created / 400 Bad Request / 401 / 409 nama sudah ada |
 | **PUT** 🔐 | `/api/topics/:id` | Memperbarui topik berdasarkan ID | 200 OK / 400 / 401 / 404 / 409 |
@@ -456,6 +462,25 @@ npm run test:watch         # mode watch saat development
 | **Integration test** | CRUD `/api/topics` (termasuk proteksi `X-Admin-Key`), login & kelola topik di area Admin, alur Chat AI `POST /api/chat` (guardrail, model cadangan, Uji Pemahamanku), serta render halaman web |
 
 Hasil pengujian dan screenshot didokumentasikan di [`tugas/week11-tugas.md`](tugas/week11-tugas.md).
+
+---
+
+## 🔒 Keamanan Aplikasi
+
+| Ancaman | Penanganan di Tutora |
+| :--- | :--- |
+| **Input tidak valid** | Semua data divalidasi ulang di server (`topicValidator.js`, `validateChatInput.js`, `parseId`), tidak hanya mengandalkan validasi HTML di browser |
+| **Input kotor** | Teks di-*trim*; pesan chat dibersihkan dari karakter kontrol dan tag pembatas prompt (`promptGuard.js`) |
+| **SQL Injection** | Semua query lewat Sequelize dengan parameter, termasuk pencarian topik (`Topic.search`, wildcard `%`/`_` di-escape) |
+| **XSS** | Output EJS memakai `<%= %>`; chat menampilkan pesan pengguna dengan `textContent` dan meng-escape jawaban AI sebelum Markdown dirender |
+| **Lapisan tambahan** | `helmet` mengirim Content Security Policy yang melarang script inline dan atribut `on...=`, serta menyembunyikan header `X-Powered-By` (`securityHeaders.js`) |
+| **Sesi admin** | Cookie `HttpOnly` bertanda tangan HMAC, perbandingan kata sandi *timing-safe*, dan batas percobaan login |
+
+Karena CSP melarang script inline, semua JavaScript halaman ditempatkan di `frontend/public/js/`. Jangan menambahkan `<script>` inline atau atribut `onclick=` di view.
+
+Pencarian katalog tersedia di beranda (`/?q=kata`) dan REST API (`GET /api/topics?q=kata`), dengan kata kunci maksimal 100 karakter.
+
+Hasil pengujian keamanan didokumentasikan di [`tugas/week12-tugas.md`](tugas/week12-tugas.md).
 
 ---
 
