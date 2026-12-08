@@ -6,8 +6,10 @@ const routes = require('./routes');
 const sequelize = require('./config/database');
 const { formatTanggal } = require('./utils/format');
 const { loadAdmin } = require('./middlewares/adminAuth');
+const securityHeaders = require('./middlewares/securityHeaders');
 
 const app = express();
+app.disable('x-powered-by'); // Jangan umumkan bahwa server memakai Express
 
 // Konfigurasi View Engine (EJS)
 app.set('view engine', 'ejs');
@@ -19,6 +21,7 @@ app.set('views', path.join(FRONTEND_DIR, 'views'));
 app.locals.formatTanggal = formatTanggal;
 
 // Konfigurasi Middlewares
+app.use(securityHeaders); // Header keamanan + Content Security Policy (lapisan tambahan anti-XSS)
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(FRONTEND_DIR, 'public'))); // File statis (logo, JS, gambar)
