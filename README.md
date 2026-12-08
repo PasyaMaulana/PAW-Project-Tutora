@@ -496,44 +496,65 @@ Middleware logger mencatat setiap request HTTP yang masuk ke server:
 ### 1. Beranda
 
 #### A. Hero & Cara Belajar di Tutora
+<img width="1919" height="943" alt="image" src="https://github.com/user-attachments/assets/48aceff7-142c-4a9e-991e-b92b4634b322" />
 
 #### B. Katalog Topik Pembelajaran
+<img width="1919" height="947" alt="image" src="https://github.com/user-attachments/assets/723ca5e0-b70c-4248-9452-c7b65da40f04" />
 
 ### 2. AI Tutor
 
 #### A. Pengaturan Sesi (Pilih Topik & Tingkat Pemahaman)
+<img width="377" height="396" alt="image" src="https://github.com/user-attachments/assets/f3ccbebd-0159-4eed-ab6d-16cbff93f8a6" />
 
 #### B. Chat Tanya Jawab dengan AI Tutor
+<img width="1919" height="944" alt="image" src="https://github.com/user-attachments/assets/5486ec5d-1822-4da4-8b08-86ce38e28e69" />
 
 #### C. Jelaskan Lebih Sederhana & Beri Contoh
+<img width="1918" height="945" alt="image" src="https://github.com/user-attachments/assets/abc48128-aefc-4414-9eee-c79d29755f1c" />
+<img width="1919" height="944" alt="image" src="https://github.com/user-attachments/assets/7a8656c1-5f60-41bd-ac19-c8ee11d0ca69" />
 
 #### D. Penolakan Pertanyaan di Luar Konteks & Prompt Injection
+<img width="1919" height="944" alt="image" src="https://github.com/user-attachments/assets/60fa4acd-2365-4b80-b607-98d3aa911e41" />
+<img width="1919" height="944" alt="image" src="https://github.com/user-attachments/assets/d9c10e7c-fcdc-42ee-9efc-bd3874363a45" />
 
 #### E. Pesan Error & Tombol Coba Lagi
+<img width="1919" height="945" alt="image" src="https://github.com/user-attachments/assets/b25d3a5e-2a7a-45b7-9b2d-d2c8a2cb3e11" />
 
 ### 3. Uji Pemahamanku (Mode Fokus)
 
 #### A. Pertanyaan Uji Satu per Satu
+<img width="1918" height="942" alt="image" src="https://github.com/user-attachments/assets/cef822d9-dd76-42dd-992f-ca03a26f2f3f" />
 
 #### B. Hasil Uji & Feedback per Jawaban
+<img width="1919" height="945" alt="image" src="https://github.com/user-attachments/assets/2c2fe01a-e2aa-401e-a9d6-632d18bb121e" />
 
 ### 4. Riwayat Belajar
 
 #### A. Daftar Sesi & Detail Percakapan
+<img width="1919" height="943" alt="image" src="https://github.com/user-attachments/assets/d7aef3a8-aa22-4ebc-ba20-a9a39a9a3219" />
 
 #### B. Konfirmasi Hapus Riwayat
+<img width="1919" height="944" alt="image" src="https://github.com/user-attachments/assets/d1c3377f-b85a-4b5c-b455-dfad3b372366" />
 
 ### 5. Area Admin
 
 #### A. Masuk Admin
+<img width="1919" height="945" alt="image" src="https://github.com/user-attachments/assets/c1842f39-716c-4e5a-9128-159f51a277f8" />
 
 #### B. Kelola Katalog Topik
+<img width="1919" height="944" alt="image" src="https://github.com/user-attachments/assets/59b11f45-b74f-47e0-86a9-8fcb7e28e31b" />
 
 #### C. Form Tambah Topik
+<img width="1919" height="943" alt="image" src="https://github.com/user-attachments/assets/2e353745-6171-4c1d-8366-8e6ea7c70518" />
+<img width="1919" height="942" alt="image" src="https://github.com/user-attachments/assets/215e8e97-38ce-49ba-8ac4-43d456cd4685" />
+
 
 #### D. Form Edit Topik
+<img width="1920" height="944" alt="image" src="https://github.com/user-attachments/assets/5fdef84d-4d4d-4c1e-8a70-dbff2767c1c9" />
+<img width="1919" height="945" alt="image" src="https://github.com/user-attachments/assets/0f94f0d0-07f3-42d2-bf71-8986a5116ab1" />
 
 ### 6. Tampilan Mobile
+<img width="391" height="851" alt="image" src="https://github.com/user-attachments/assets/1bdd1021-1ab6-4274-8590-5d0b986507bf" />
 
 ---
 
