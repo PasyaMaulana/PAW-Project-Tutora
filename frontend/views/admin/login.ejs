@@ -41,7 +41,7 @@
                 <%= configured ? '' : 'disabled' %>
                 class="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-3.5 pr-11 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:opacity-60 transition"
               >
-              <button type="button" id="toggle-password" aria-label="Tampilkan kata sandi" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700">
+              <button type="button" id="toggle-password" data-toggle-password="password" aria-label="Tampilkan kata sandi" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700">
                 <iconify-icon id="toggle-icon" icon="lucide:eye" width="16" height="16"></iconify-icon>
               </button>
             </div>
@@ -62,21 +62,5 @@
       </p>
     </div>
   </main>
-
-  <script>
-    // Tombol tampilkan/sembunyikan kata sandi
-    (function () {
-      const input = document.getElementById('password');
-      const btn = document.getElementById('toggle-password');
-      const icon = document.getElementById('toggle-icon');
-      btn.addEventListener('click', function () {
-        const show = input.type === 'password';
-        input.type = show ? 'text' : 'password';
-        icon.setAttribute('icon', show ? 'lucide:eye-off' : 'lucide:eye');
-        btn.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-        input.focus();
-      });
-    })();
-  </script>
 
 <%- include('../partials/footer') %>

@@ -9,7 +9,7 @@
       <p class="text-xs text-emerald-700 mt-0.5"><%= success %></p>
     </div>
   </div>
-  <button type="button" onclick="document.getElementById('alert-success').remove()" class="text-emerald-600 hover:text-emerald-900 transition p-1">
+  <button type="button" data-dismiss="alert-success" class="text-emerald-600 hover:text-emerald-900 transition p-1">
     <iconify-icon icon="lucide:x" width="18" height="18"></iconify-icon>
   </button>
 </div>
@@ -26,7 +26,7 @@
       <p class="text-xs text-rose-700 mt-0.5"><%= error %></p>
     </div>
   </div>
-  <button type="button" onclick="document.getElementById('alert-error').remove()" class="text-rose-600 hover:text-rose-900 transition p-1">
+  <button type="button" data-dismiss="alert-error" class="text-rose-600 hover:text-rose-900 transition p-1">
     <iconify-icon icon="lucide:x" width="18" height="18"></iconify-icon>
   </button>
 </div>
