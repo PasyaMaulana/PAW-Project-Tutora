@@ -68,4 +68,26 @@ function validateTopic(body, options = {}) {
   return { errors, data };
 }
 
-module.exports = { validateTopic, LIMITS };
+const SEARCH_MAX_LENGTH = 100;
+
+/**
+ * Validasi & sanitasi kata pencarian katalog (Week 12).
+ * - Harus berupa teks tunggal (menolak ?q=a&q=b yang menghasilkan array)
+ * - Spasi di awal/akhir dibuang (sanitasi)
+ * - Maksimal 100 karakter
+ * Karakter khusus seperti ' atau <b> TIDAK dibuang: tetap dicari apa adanya karena query
+ * memakai parameter (aman dari SQL Injection) dan output di-escape oleh EJS (aman dari XSS).
+ *
+ * @returns {{ q: string, error: string|null }}
+ */
+function validateSearch(raw) {
+  if (raw === undefined || raw === null) return { q: '', error: null };
+  if (typeof raw !== 'string') return { q: '', error: 'Kata pencarian tidak valid' };
+  const q = raw.trim();
+  if (q.length > SEARCH_MAX_LENGTH) {
+    return { q: q.slice(0, SEARCH_MAX_LENGTH), error: `Kata pencarian maksimal ${SEARCH_MAX_LENGTH} karakter` };
+  }
+  return { q, error: null };
+}
+
+module.exports = { validateTopic, validateSearch, LIMITS, SEARCH_MAX_LENGTH };

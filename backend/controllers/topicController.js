@@ -1,21 +1,23 @@
 const Topic = require('../models/topicModel');
 const config = require('../config');
 const { DEFAULT_LEVELS } = require('../utils/format');
-const { validateTopic } = require('../utils/topicValidator');
+const { validateTopic, validateSearch } = require('../utils/topicValidator');
 
 const ADMIN_LIST = '/admin/topics';
 const redirectWith = (res, type, message) => res.redirect(`${ADMIN_LIST}?${type}=${encodeURIComponent(message)}`);
 
 /**
- * GET /
- * Beranda publik: katalog topik (hanya lihat). Pengelolaan topik ada di area Admin.
+ * GET /?q=kata
+ * Beranda publik: katalog topik (hanya lihat) + pencarian topik.
+ * Pengelolaan topik ada di area Admin.
  */
 exports.index = async (req, res) => {
   let topics = [];
   let dbError = null;
+  const { q, error: searchError } = validateSearch((req.query || {}).q);
 
   try {
-    topics = await Topic.getAll();
+    topics = searchError ? [] : await Topic.search(q);
   } catch (err) {
     console.error('Gagal memuat katalog topik:', err.message);
     dbError = 'Silakan muat ulang halaman beberapa saat lagi.';
@@ -27,6 +29,8 @@ exports.index = async (req, res) => {
     versiApp: config.appVersion,
     topics,
     dbError,
+    q,
+    searchError,
     success: req.query.success || null,
     error: req.query.error || null,
   });

@@ -95,6 +95,33 @@ Topic.getAll = async function () {
 };
 
 /**
+ * Mencari topik berdasarkan nama, kategori, atau deskripsi (Week 12 - pencegahan SQL Injection).
+ *
+ * AMAN dari SQL Injection karena memakai query Sequelize (parameterized query):
+ * nilai pencarian dikirim ke PostgreSQL TERPISAH dari perintah SQL, sehingga input seperti
+ * ' OR '1'='1 diperlakukan sebagai teks yang dicari, bukan bagian dari perintah SQL.
+ * Karakter wildcard LIKE (% dan _) dari pengguna juga di-escape agar dicari apa adanya.
+ *
+ * @param {string} keyword kata pencarian (sudah divalidasi di controller)
+ */
+Topic.search = async function (keyword) {
+  const teks = String(keyword || '').trim();
+  if (!teks) return Topic.getAll();
+
+  const pola = `%${teks.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  return await Topic.findAll({
+    where: {
+      [Op.or]: [
+        { nama: { [Op.iLike]: pola } },
+        { kategori: { [Op.iLike]: pola } },
+        { deskripsi: { [Op.iLike]: pola } },
+      ],
+    },
+    order: [['id', 'ASC']],
+  });
+};
+
+/**
  * Mengambil satu topik berdasarkan ID
  */
 Topic.getById = async function (id) {

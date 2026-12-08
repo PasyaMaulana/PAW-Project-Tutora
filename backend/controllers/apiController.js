@@ -1,7 +1,7 @@
 const Topic = require('../models/topicModel');
 const config = require('../config');
 const sequelize = require('../config/database');
-const { validateTopic } = require('../utils/topicValidator');
+const { validateTopic, validateSearch } = require('../utils/topicValidator');
 
 /**
  * GET /api/status
@@ -29,14 +29,18 @@ exports.status = async (req, res) => {
 };
 
 /**
- * GET /api/topics
- * Mengambil seluruh data topik pembelajaran dari database
+ * GET /api/topics  atau  GET /api/topics?q=kata
+ * Mengambil seluruh topik, atau hasil pencarian jika parameter q dikirim
  */
 exports.getAll = async (req, res) => {
+  const { q, error } = validateSearch((req.query || {}).q);
+  if (error) return res.status(400).json({ success: false, message: error });
+
   try {
-    const data = await Topic.getAll();
+    const data = q ? await Topic.search(q) : await Topic.getAll();
     res.json({
       success: true,
+      ...(q ? { query: q } : {}),
       total: data.length,
       data,
     });

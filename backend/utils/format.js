@@ -30,15 +30,19 @@ function parseLevels(levels) {
   return undefined;
 }
 
+// Nilai maksimal tipe INTEGER di PostgreSQL (kolom id tabel topics)
+const MAX_DB_INTEGER = 2147483647;
+
 /**
- * Memvalidasi ID agar berupa bilangan bulat positif.
- * Mencegah error database ketika ID tidak valid (misal: /api/topics/abc).
+ * Memvalidasi ID agar berupa bilangan bulat positif dalam batas tipe INTEGER database.
+ * Mencegah query sia-sia ke database ketika ID tidak valid (misal: /api/topics/abc
+ * atau angka yang sangat besar seperti 99999999999).
  * @param {string|number} id
  * @returns {number|null}
  */
 function parseId(id) {
   const angka = Number(id);
-  return Number.isInteger(angka) && angka > 0 ? angka : null;
+  return Number.isInteger(angka) && angka > 0 && angka <= MAX_DB_INTEGER ? angka : null;
 }
 
 module.exports = {
@@ -46,4 +50,5 @@ module.exports = {
   formatTanggal,
   parseLevels,
   parseId,
+  MAX_DB_INTEGER,
 };
