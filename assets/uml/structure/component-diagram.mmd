@@ -1,0 +1,55 @@
+flowchart LR
+  subgraph BROWSER["Browser (klien)"]
+    EJS["Halaman EJS: index, assistant, history, admin"]
+    AS["js/assistant.js (Fetch API)"]
+    ST["js/storage.js (localStorage)"]
+    MD["js/markdown.js, quiz-card.js, history.js"]
+  end
+  subgraph SERVER["Server Node.js + Express 5"]
+    APP["app.js (helmet, logger, loadAdmin, 404, error handler)"]
+    RW["routes/web.js"]
+    RAPI["routes/api.js"]
+    RC["routes/chat.js"]
+    RAD["routes/admin.js"]
+    MW["middlewares: rateLimiter, validateChatInput, adminAuth"]
+    CT["controllers: topic, api, chat, admin"]
+    VAL["utils: topicValidator, promptGuard, format"]
+    GS["services/geminiService.js"]
+    MS["services/metricsService.js"]
+    MOD["models/topicModel.js (Sequelize)"]
+  end
+  subgraph DATA["Basis data"]
+    PG[("PostgreSQL: tabel topics")]
+    LOG[/"logs: logger.md, chat-metrics.jsonl"/]
+  end
+  subgraph EXT["Layanan AI eksternal"]
+    LLM["Google Gemini API (@google/genai)"]
+  end
+  subgraph TESTS["Pengujian (Vitest + Supertest)"]
+    TST["tests: unit, integration"]
+    FIX["fixtures: topics, gemini, admin"]
+    SPY["vi.spyOn (Topic.findAll, generateContent)"]
+  end
+  EJS --> AS
+  AS --> ST
+  AS --> MD
+  AS -- "POST /api/chat JSON" --> APP
+  EJS -- "GET halaman, POST form admin" --> APP
+  APP --> RW --> CT
+  APP --> RAPI --> CT
+  RAPI --> RC --> MW
+  APP --> RAD --> MW
+  MW --> CT
+  CT --> VAL
+  CT --> GS
+  CT --> MS
+  CT --> MOD
+  GS --> MOD
+  MOD --> PG
+  MS --> LOG
+  GS -- "HTTPS, API key dari .env" --> LLM
+  TST -- "request(app) tanpa membuka port" --> APP
+  TST --> FIX
+  TST --> SPY
+  SPY -. "menggantikan query dan panggilan Gemini" .-> MOD
+  SPY -. "mock" .-> GS

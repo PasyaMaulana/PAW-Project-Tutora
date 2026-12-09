@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph PFE["frontend/"]
+    P1["views/ (index, assistant, history, admin, topics, partials)"]
+    P2["public/js/ (assistant, storage, history, markdown, quiz-card)"]
+    P3["public/css/, src/styles.css (Tailwind)"]
+  end
+  subgraph PRT["backend/routes/"]
+    P4["index.js, web.js, api.js, chat.js, admin.js"]
+  end
+  subgraph PMW["backend/middlewares/"]
+    P5["adminAuth, rateLimiter, validateChatInput, logger, securityHeaders"]
+  end
+  subgraph PCT["backend/controllers/"]
+    P6["topicController, apiController, chatController, adminController"]
+  end
+  subgraph PSV["backend/services/ dan utils/"]
+    P7["geminiService, metricsService"]
+    P8["topicValidator, promptGuard, format, seed"]
+  end
+  subgraph PMD["backend/models/ dan config/"]
+    P9["topicModel.js"]
+    P10["database.js, gemini.js, admin.js, index.js"]
+  end
+  subgraph PTS["backend/tests/"]
+    P11["unit, integration, fixtures, setup"]
+  end
+  PFE -. "HTTP halaman dan /api" .-> PRT
+  PRT --> PMW
+  PRT --> PCT
+  PMW --> PSV
+  PCT --> PSV
+  PCT --> PMD
+  PSV --> PMD
+  PTS --> PRT
+  PTS --> PCT
+  PTS --> PSV
+  PTS --> PMD

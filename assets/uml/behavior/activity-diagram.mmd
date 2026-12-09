@@ -1,0 +1,28 @@
+flowchart TD
+  S((Mulai)) --> V0{"Validasi klien: pertanyaan tidak kosong, maks 1000 karakter"}
+  V0 -- "Tidak" --> Y["Tampilkan peringatan, tanpa request"]
+  V0 -- "Ya" --> A["Kirim POST /api/chat"]
+  A --> RL{"Melebihi batas rate limit?"}
+  RL -- "Ya" --> R429["Kirim 429 dan Retry-After"]
+  RL -- "Tidak" --> B{"Input valid di server? (mode, topicId, level, history)"}
+  B -- "Tidak" --> C["Kirim 400 dan pesan error"]
+  B -- "Ya" --> PI{"Prompt injection atau di luar cakupan?"}
+  PI -- "Ya" --> BL["Kirim 200 dengan balasan penolakan (blocked), tanpa memanggil Gemini"]
+  PI -- "Tidak" --> D["Topic.getAll() untuk context AI"]
+  D --> E{"Topik ditemukan?"}
+  E -- "Tidak" --> F["Kirim 404"]
+  E -- "Ya" --> G["Susun system instruction dari katalog, topik, dan level"]
+  G --> J["Panggil Gemini (model utama, lalu cadangan bila gagal)"]
+  J -- "Gagal / timeout" --> K["Kirim 429 / 502 / 503 / 504 dengan pesan ramah"]
+  J -- "Berhasil" --> RV{"Jawaban lolos review? (penanda luar konteks, kode terlalu panjang)"}
+  RV -- "Tidak" --> BL
+  RV -- "Ya" --> M["Catat metrik ke chat-metrics.jsonl"]
+  M --> N["Kirim 200 dan jawaban"]
+  N --> H["Browser menyimpan ke riwayat (localStorage)"]
+  Y --> Z((Selesai))
+  R429 --> Z
+  C --> Z
+  BL --> Z
+  F --> Z
+  K --> Z
+  H --> Z

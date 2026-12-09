@@ -1,0 +1,25 @@
+sequenceDiagram
+  actor T as Penguji
+  participant N as Vitest (npm test)
+  participant SU as test-setup.js
+  participant TF as chat.test.js
+  participant ST as Supertest
+  participant A as app.js (Express)
+  participant DB as Topic.findAll (vi.spyOn)
+  participant G as generateContent (vi.spyOn)
+  T->>N: npm test
+  N->>SU: set env test (API key palsu, rate limit longgar)
+  N->>TF: jalankan describe Integration POST /api/chat
+  TF->>DB: mockResolvedValue(allTopics)
+  TF->>G: mockResolvedValue(textResponse)
+  TF->>ST: request(app).post('/api/chat').send(body)
+  ST->>A: HTTP request tanpa membuka port
+  A->>DB: query topik (dicatat oleh spy)
+  DB-->>A: data topik fixture
+  A->>G: generateContent (dicatat oleh spy)
+  G-->>A: jawaban tiruan
+  A-->>ST: status dan JSON
+  ST-->>TF: res
+  TF->>TF: expect status, res.body, dan isi systemInstruction
+  TF->>G: periksa mock.calls (model, prompt)
+  N-->>T: ringkasan lulus dan gagal (dan coverage)

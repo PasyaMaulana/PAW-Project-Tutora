@@ -1,0 +1,31 @@
+sequenceDiagram
+  actor U as Mahasiswa
+  participant B as Browser (assistant.js)
+  participant LS as localStorage (storage.js)
+  participant R as routes/chat.js
+  participant V as validateChatInput
+  participant C as chatController
+  participant S as geminiService
+  participant D as PostgreSQL (Topic)
+  participant G as Google Gemini
+  participant M as metricsService
+  U->>B: Pilih topik dan level, ketik pertanyaan, klik Kirim
+  B->>LS: toConversation(session)
+  LS-->>B: history percakapan
+  B->>R: POST /api/chat (mode, message, topicId, level, history)
+  R->>R: rateLimiter (cek kuota per IP)
+  R->>V: validasi dan sanitasi input
+  V-->>R: req.chat
+  R->>C: chat(req, res)
+  C->>S: askTutor(req.chat)
+  S->>D: SELECT * FROM topics ORDER BY id
+  D-->>S: daftar topik
+  S->>S: buildSystemInstruction(topics, topik, level)
+  S->>G: generateContent(contents, systemInstruction)
+  G-->>S: teks jawaban
+  S->>S: reviewReply(jawaban)
+  S-->>C: mode, model, topic, reply
+  C->>M: record(mode, success, statusCode, durationMs)
+  C-->>B: 200 success, data (mode, topic, reply, level)
+  B->>LS: addItem(session, item qa)
+  B-->>U: Tampilkan jawaban dan tombol aksi lanjutan

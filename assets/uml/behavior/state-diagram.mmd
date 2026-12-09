@@ -1,0 +1,22 @@
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Diperiksa: klik Kirim
+  Diperiksa --> Ditolak: kosong atau lebih dari 1000 karakter
+  Diperiksa --> Memuat: validasi klien lolos
+  Memuat --> Menampilkan: 200 OK
+  Memuat --> Diblokir: 200 blocked (injection atau di luar cakupan)
+  Memuat --> Ditolak: 400 Bad Request
+  Memuat --> TidakDitemukan: 404 topik tidak ada
+  Memuat --> Dibatasi: 429 Too Many Requests
+  Memuat --> Galat: 5xx atau jaringan gagal
+  Menampilkan --> Memuat: Jelaskan Lebih Sederhana atau Beri Contoh
+  Menampilkan --> UjiPemahaman: Uji Pemahamanku
+  UjiPemahaman --> HasilUji: kirim 3 jawaban, evaluasi berhasil
+  UjiPemahaman --> Menampilkan: batal
+  HasilUji --> Idle: tutup hasil uji
+  Ditolak --> Idle: perbaiki input
+  Diblokir --> Idle: ubah pertanyaan
+  TidakDitemukan --> Idle: pilih topik lain
+  Dibatasi --> Idle: tunggu lalu coba lagi
+  Galat --> Memuat: klik Coba Lagi
+  Menampilkan --> Idle: ajukan pertanyaan baru

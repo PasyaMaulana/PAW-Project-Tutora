@@ -1,0 +1,26 @@
+flowchart LR
+  subgraph N1["Perangkat klien (laptop atau ponsel)"]
+    BR["Browser menampilkan halaman EJS"]
+    LS[("localStorage: tutora.history.v1")]
+  end
+  subgraph N2["Server pengembang (localhost)"]
+    NODE["Node.js dengan Express 5, port 3000"]
+    ENV[".env (DB, GEMINI_API_KEY, ADMIN_PASSWORD, tidak diunggah)"]
+    LOGS[/"backend/logs (logger.md, chat-metrics.jsonl)"/]
+  end
+  subgraph N3["Server basis data"]
+    DBMS[("PostgreSQL, port 5432")]
+  end
+  subgraph N4["Layanan AI eksternal"]
+    LLM["Google Gemini API, HTTPS"]
+  end
+  subgraph N5["Lingkungan pengujian"]
+    TEST["npm test (Vitest + Supertest)"]
+  end
+  BR -- "HTTP :3000 (HTML dan JSON)" --> NODE
+  BR -. "menyimpan riwayat belajar" .-> LS
+  NODE -- "TCP :5432 (Sequelize)" --> DBMS
+  NODE -. "membaca" .-> ENV
+  NODE -. "menulis" .-> LOGS
+  NODE -- "HTTPS, model utama dan cadangan" --> LLM
+  TEST -. "tes unit dan integrasi, DB dan Gemini di-mock" .-> NODE

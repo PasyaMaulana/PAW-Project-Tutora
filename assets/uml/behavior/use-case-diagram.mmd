@@ -1,0 +1,39 @@
+flowchart LR
+  MH(["Mahasiswa"])
+  AD(["Admin"])
+  PG(["Penguji / Developer"])
+  L(["Google Gemini"])
+  subgraph SYS["Sistem Tutora"]
+    UC1(["Lihat dan cari katalog topik"])
+    UC2(["Pilih topik dan tingkat pemahaman"])
+    UC3(["Tanya AI Tutor"])
+    UC4(["Jelaskan lebih sederhana"])
+    UC5(["Beri contoh"])
+    UC6(["Uji Pemahamanku (3 soal)"])
+    UC7(["Lihat dan hapus riwayat belajar"])
+    UC8(["Validasi input dan guardrail prompt"])
+    UC9(["Login admin"])
+    UC10(["Kelola topik (tambah, edit, hapus)"])
+    UC11(["Lihat metrik AI Tutor"])
+    UC12(["Jalankan tes unit dan integrasi"])
+  end
+  MH --> UC1
+  MH --> UC2
+  MH --> UC3
+  MH --> UC4
+  MH --> UC5
+  MH --> UC6
+  MH --> UC7
+  AD --> UC9
+  AD --> UC10
+  AD --> UC11
+  PG --> UC12
+  UC3 -. "include" .-> UC8
+  UC4 -. "include" .-> UC8
+  UC5 -. "include" .-> UC8
+  UC6 -. "include" .-> UC8
+  UC10 -. "include" .-> UC9
+  UC4 -. "extend" .-> UC3
+  UC5 -. "extend" .-> UC3
+  UC3 --> L
+  UC6 --> L

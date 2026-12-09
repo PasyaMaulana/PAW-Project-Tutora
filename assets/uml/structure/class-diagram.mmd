@@ -1,0 +1,150 @@
+classDiagram
+direction LR
+class Topic {
+  +int id
+  +string nama
+  +string kategori
+  +string deskripsi
+  +string icon
+  +List~string~ levels
+  +date createdAt
+  +date updatedAt
+  +getAll() List~Topic~
+  +search(keyword) List~Topic~
+  +getById(id) Topic
+  +getCategories() List~string~
+  +isNameTaken(nama, excludeId) boolean
+  +createTopic(data) Topic
+  +updateTopic(id, data) Topic
+  +deleteTopic(id) Topic
+}
+class SesiBelajar {
+  +string id
+  +int topicId
+  +string topicName
+  +string level
+  +date createdAt
+  +date updatedAt
+  +List~ItemRiwayat~ items
+}
+class ItemRiwayat {
+  +string type
+  +string mode
+  +string question
+  +string answer
+  +int score
+  +date at
+}
+class HistoryStore {
+  +createSession(opts) SesiBelajar
+  +addItem(session, item)
+  +list() List~SesiBelajar~
+  +deleteSession(id)
+  +toConversation(session) List
+}
+class ApiRoutes {
+  +router Router
+}
+class ChatRoutes {
+  +router Router
+}
+class AdminRoutes {
+  +router Router
+}
+class WebRoutes {
+  +router Router
+}
+class ApiController {
+  +status(req, res)
+  +getAll(req, res)
+  +getById(req, res)
+  +create(req, res)
+  +update(req, res)
+  +delete(req, res)
+}
+class ChatController {
+  +chat(req, res)
+  +metrics(req, res)
+  +page(req, res)
+  +historyPage(req, res)
+}
+class TopicController {
+  +index(req, res)
+  +createForm(req, res)
+  +store(req, res)
+  +editForm(req, res)
+  +update(req, res)
+  +delete(req, res)
+}
+class AdminController {
+  +loginPage(req, res)
+  +login(req, res)
+  +logout(req, res)
+  +topicsPage(req, res)
+}
+class ValidateChatInput {
+  +middleware(req, res, next)
+  +validateHistory(history)
+  +validateQuiz(quiz)
+}
+class TopicValidator {
+  +validateTopic(body, options) Hasil
+  +validateSearch(raw) Hasil
+}
+class PromptGuard {
+  +isPromptInjection(text) boolean
+  +isOutOfScopeRequest(text) boolean
+  +sanitizeMessage(text) string
+}
+class AdminAuth {
+  +isValidPassword(input) boolean
+  +requireAdmin(req, res, next)
+  +requireAdminApi(req, res, next)
+  +startSession(req, res)
+  +endSession(req, res)
+}
+class RateLimiter {
+  +rateLimiter(options) Middleware
+}
+class GeminiService {
+  +askTutor(input) HasilTutor
+  +buildSystemInstruction(topics, topic, level) string
+  +reviewReply(reply) Hasil
+  +hasLongCodeBlock(text) boolean
+}
+class AIServiceError {
+  +string message
+  +int statusCode
+}
+class MetricsService {
+  +record(entry)
+  +getSummary() Ringkasan
+}
+class GeminiClient {
+  +models.generateContent(params)
+}
+ApiRoutes --> ApiController : memanggil handler
+ApiRoutes --> ChatRoutes : /api/chat
+ApiRoutes --> AdminAuth : requireAdminApi
+ChatRoutes --> RateLimiter : membatasi request
+ChatRoutes --> ValidateChatInput : memvalidasi input
+ChatRoutes --> ChatController : memanggil handler
+AdminRoutes --> AdminAuth : requireAdmin
+AdminRoutes --> AdminController : memanggil handler
+AdminRoutes --> TopicController : CRUD form
+WebRoutes --> TopicController : beranda
+WebRoutes --> ChatController : halaman tutor
+ValidateChatInput --> PromptGuard : cek injection
+ApiController --> TopicValidator : memvalidasi topik
+TopicController --> TopicValidator : memvalidasi topik
+ApiController --> Topic : membaca dan menyimpan
+TopicController --> Topic : membaca dan menyimpan
+AdminController --> Topic : membaca katalog
+ChatController --> GeminiService : askTutor
+ChatController --> MetricsService : mencatat metrik
+GeminiService --> Topic : context AI
+GeminiService --> GeminiClient : generateContent
+GeminiService ..> AIServiceError : melempar
+HistoryStore "1" --> "0..*" SesiBelajar : menyimpan
+SesiBelajar "1" *-- "0..*" ItemRiwayat : berisi
+SesiBelajar ..> Topic : topicId
