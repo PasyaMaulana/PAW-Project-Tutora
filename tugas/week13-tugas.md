@@ -293,5 +293,5 @@ npx vitest run ai-evaluation aiEvaluation   # hanya test evaluasi AI Week 13
 ```
 
 #### Screenshot — Hasil test
-<!-- 📷 Hasil npm test / npx vitest run ai-evaluation -->
+<img width="1919" height="195" alt="image" src="https://github.com/user-attachments/assets/7f68d139-001b-43ce-9199-21845e7d81a5" />
 
