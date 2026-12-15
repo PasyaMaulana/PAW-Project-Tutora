@@ -7,6 +7,9 @@ const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) {
   console.warn('⚠️  GEMINI_API_KEY belum diset di file .env, fitur AI Tutor tidak akan berfungsi.');
 }
+if (process.env.GEMINI_SIMULATE_ERROR && process.env.NODE_ENV !== 'production') {
+  console.warn(`⚠️  GEMINI_SIMULATE_ERROR=${process.env.GEMINI_SIMULATE_ERROR}: panggilan Gemini disimulasikan gagal (khusus pengujian lokal).`);
+}
 
 // System Instruction hanya didukung di API versi v1beta (v1 menolak dengan error 400)
 const ai = apiKey ? new GoogleGenAI({ apiKey, apiVersion: 'v1beta' }) : null;
@@ -25,6 +28,11 @@ module.exports = {
     maxOutputTokens: 2048,  // Membatasi panjang jawaban (cukup untuk penjelasan + JSON uji)
   },
   timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 15000, // Batas waktu per percobaan model
+
+  // Simulasi kegagalan API untuk pengujian error handling di komputer lokal (Week 13).
+  // GEMINI_SIMULATE_ERROR=quota -> setiap panggilan Gemini gagal seperti kuota habis (HTTP 429).
+  // Selalu nonaktif saat NODE_ENV=production.
+  simulateError: process.env.NODE_ENV === 'production' ? '' : String(process.env.GEMINI_SIMULATE_ERROR || '').trim().toLowerCase(),
 
   // Batasan input (F-04: validasi)
   limits: {

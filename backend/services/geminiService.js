@@ -202,6 +202,17 @@ function buildContents({ mode, message, history, quiz }) {
 // Pemanggilan Gemini dengan model cadangan
 // ============================================================================
 /**
+ * Error tiruan untuk pengujian error handling (GEMINI_SIMULATE_ERROR=quota).
+ * Bentuknya sama dengan error asli SDK saat kuota habis, sehingga melewati jalur penanganan yang sama.
+ */
+function simulatedError(kind) {
+  if (kind !== 'quota') return null;
+  const err = new Error('RESOURCE_EXHAUSTED: You exceeded your current quota (simulasi pengujian lokal)');
+  err.status = 429;
+  return err;
+}
+
+/**
  * Mengambil jumlah token dari usageMetadata respons Gemini (jika tersedia).
  * @returns {{ inputTokens: number, outputTokens: number, thinkingTokens: number, totalTokens: number }|null}
  */
@@ -221,6 +232,9 @@ async function generate(contents, extraConfig) {
 
   for (const model of models) {
     try {
+      const simulated = simulatedError(gemini.simulateError);
+      if (simulated) throw simulated;
+
       const response = await gemini.ai.models.generateContent({
         model,
         contents,
