@@ -16,6 +16,12 @@ Project dipisah menjadi **`backend/`** (server Express berpola MVC: Model, Contr
 
 ```text
 PAW-Project-Tutora/
+├── assets/
+│   └── uml/
+│       ├── diagram-uml.md        # Dokumentasi diagram UML (struktur & perilaku)
+│       ├── structure/            # Sumber Mermaid: class, component, deployment, package
+│       ├── behavior/             # Sumber Mermaid: use case, activity, sequence, state
+│       └── img/                  # Gambar diagram versi terang & gelap
 ├── backend/
 │   ├── config/
 │   │   ├── index.js              # Konfigurasi aplikasi, port, & pemuatan .env
@@ -104,7 +110,8 @@ PAW-Project-Tutora/
 │           └── ui.js             # Tutup notifikasi & tampilkan/sembunyikan kata sandi
 ├── tugas/
 │   ├── week11-tugas.md           # Dokumentasi hasil unit test, integration test & coverage
-│   └── week12-tugas.md           # Dokumentasi pengujian keamanan (validasi, sanitasi, escape, SQLi, XSS)
+│   ├── week12-tugas.md           # Dokumentasi pengujian keamanan (validasi, sanitasi, escape, SQLi, XSS)
+│   └── week13-tugas.md           # Evaluasi integrasi AI (relevansi, guardrail, latency, konsistensi, token, error)
 ├── .gitignore
 └── README.md
 ```
@@ -146,12 +153,14 @@ GEMINI_FALLBACK_MODEL=gemini-2.5-flash
 # Opsional
 CHAT_RATE_LIMIT_PER_MINUTE=10
 GEMINI_TIMEOUT_MS=15000
+# Khusus pengujian lokal: isi "quota" untuk mensimulasikan kuota Gemini habis (otomatis nonaktif di production)
+GEMINI_SIMULATE_ERROR=
 
 # Area Admin (Kelola Katalog Topik)
 ADMIN_PASSWORD=kata_sandi_admin_yang_kuat
 SESSION_SECRET=string_acak_panjang
 ```
-API Key Gemini bisa dibuat gratis di [Google AI Studio](https://aistudio.google.com/apikey). File `.env` sudah masuk `.gitignore`, jadi API Key tidak ikut ter-commit dan tidak pernah dikirim ke frontend.
+API Key Gemini bisa dibuat gratis di [Google AI Studio](https://aistudio.google.com/apikey). File `.env` sudah masuk `.gitignore`, jadi API Key tidak ikut ter-commit dan tidak pernah dikirim ke frontend. Setiap kali `.env` diubah, **restart server secara manual** (nodemon hanya memantau file `.js` dan `.json`).
 
 ### 3. Isi Data Awal ke Database (Seeding)
 Dari folder `backend/`, jalankan perintah berikut untuk menyinkronkan tabel `topics` dan mengisi data modul pembelajaran awal ke PostgreSQL:
@@ -338,8 +347,8 @@ Pemetaan fitur PRD ke implementasi:
 1. Frontend (`frontend/public/js/assistant.js`) mengirim permintaan ke backend melalui **Fetch API**, tidak pernah langsung ke Gemini.
 2. `rateLimiter` membatasi jumlah permintaan per IP, lalu `validateChatInput` memvalidasi input dan menolak prompt injection.
 3. `geminiService` mengambil seluruh topik dari **PostgreSQL** sebagai context, menyusun **System Instruction** (peran, ruang lingkup, aturan, panduan level), menambahkan riwayat percakapan sesi, lalu memanggil Gemini (dengan model cadangan bila model utama gagal).
-4. `chatController` mencatat metrik (durasi, sukses/gagal, mode) dan mengembalikan JSON ke frontend.
-5. Frontend menampilkan jawaban dan menyimpannya ke **localStorage** (riwayat).
+4. `chatController` mencatat metrik (durasi, sukses/gagal, mode, **jumlah token** dari `usageMetadata` Gemini) dan mengembalikan JSON ke frontend beserta `meta` (durasi, provider, token).
+5. Frontend menampilkan jawaban beserta waktu respons dan jumlah token di bawahnya (misalnya `Dijawab dalam 4.253 ms • 1.381 token`), lalu menyimpannya ke **localStorage** (riwayat).
 
 ### Endpoint `POST /api/chat`
 
@@ -357,7 +366,15 @@ Pemetaan fitur PRD ke implementasi:
 { "mode": "ask", "message": "Apa itu encapsulation?", "topicId": 4, "level": "Pemula" }
 ```
 ```json
-{ "success": true, "data": { "mode": "ask", "reply": "Bayangkan sebuah kapsul obat...", "topic": { "id": 4, "nama": "Pemrograman Berorientasi Objek (OOP)" }, "level": "Pemula" } }
+{
+  "success": true,
+  "data": { "mode": "ask", "reply": "Bayangkan sebuah kapsul obat...", "topic": { "id": 4, "nama": "Pemrograman Berorientasi Objek (OOP)" }, "level": "Pemula" },
+  "meta": {
+    "durationMs": 4253,
+    "provider": "Google Gemini",
+    "usage": { "inputTokens": 1265, "outputTokens": 116, "thinkingTokens": 0, "totalTokens": 1381 }
+  }
+}
 ```
 
 **Contoh 2 — Uji Pemahamanku (`quiz`):**
@@ -408,6 +425,7 @@ Ringkasan dari log `backend/logs/chat-metrics.jsonl` (tanpa isi pertanyaan/jawab
 | **M-01** Waktu respons ≤ 10 detik pada ≥ 90% permintaan | `responseTime.p50Ms`, `p90Ms`, `withinTargetPercent` |
 | **M-02** Tingkat keberhasilan respons ≥ 95% | `successRate.success`, `failed`, `percent` |
 | **M-03** Sesi yang memakai Uji Pemahamanku ≥ 30% | `quizUsage.sessions`, `sessionsWithQuiz`, `percent` |
+| Penggunaan token Gemini | `tokenUsage.totalInputTokens`, `totalOutputTokens`, `totalTokens`, `avgInputTokens`, `avgOutputTokens`, `avgTotalTokens` |
 
 M-04 sampai M-06 diukur lewat uji coba pengguna & kuesioner (di luar aplikasi).
 
@@ -419,11 +437,12 @@ M-04 sampai M-06 diukur lewat uji coba pengguna & kuesioner (di luar aplikasi).
 | Prompt injection (backend) | Pola seperti "abaikan instruksi", "ignore previous", "kamu sekarang adalah", "tampilkan system prompt" pada pertanyaan, riwayat, maupun jawaban uji ditolak **tanpa memanggil Gemini** (`blocked: true`, `reason: "injection"`). Pertanyaan materi yang sah seperti "Apa itu system prompt?" tetap diizinkan |
 | Di luar cakupan (backend) | Permintaan membuat aplikasi/website/game/kalkulator/program utuh atau mengerjakan tugas/ujian (misalnya "Buatkan kode kalkulator React") ditolak **tanpa memanggil Gemini** (`blocked: true`, `reason: "out_of_scope"`). Pertanyaan konsep seperti "Bagaimana cara membuat aplikasi web dengan MVC?" atau "Buatkan contoh kode encapsulation" tetap diteruskan |
 | Di luar cakupan (AI) | System Instruction mewajibkan Gemini menulis penanda `[DILUAR_KONTEKS]` saat menolak; backend menghapus penanda itu dan menandai jawaban sebagai `out_of_scope` |
+| Pertanyaan ambigu (AI) | Jika pertanyaan kurang jelas (misalnya "jelaskan bagian tersebut", "mana yang paling bagus?"), AI tidak menebak, tetapi meminta klarifikasi dengan 2–3 pilihan dari topik sesi, atau menyebutkan asumsi yang dipakai |
 | Pemeriksaan jawaban | Jawaban AI yang berisi blok kode lebih dari 40 baris (indikasi program utuh) diganti dengan penolakan |
 | Tampilan penolakan | Frontend menampilkan peringatan kuning berjudul **"Di luar cakupan pembelajaran"** / **"Permintaan ditolak"**, tanpa tombol aksi lanjutan, dan tidak disimpan ke riwayat |
 | Sanitasi | Karakter kontrol & tag pembatas prompt dihapus; input pengguna dibungkus `<pertanyaan_pengguna>` / `<jawaban_uji>` agar diperlakukan sebagai data |
 | System Instruction | AI hanya menjawab topik di database, tidak mengarang informasi, menolak pertanyaan di luar konteks dengan sopan, tidak membuat program/game utuh, dan mendorong belajar aktif |
-| Error Gemini | Model utama gagal/timeout → otomatis mencoba model cadangan. API key belum diset/tidak valid → `503`, kuota habis → `429`, timeout → `504`, server sibuk → `503`, respons kosong → `502` |
+| Error Gemini | Model utama gagal/timeout → otomatis mencoba model cadangan. API key belum diset/tidak valid → `503`, kuota habis → `429`, timeout → `504`, server sibuk → `503`, respons kosong → `502`. Pesan teknis asli dan API key hanya dicatat di log server, tidak pernah dikirim ke browser |
 
 ### Skenario Pengujian AI Tutor
 | Pengujian | Contoh | Hasil yang diharapkan |
@@ -431,6 +450,7 @@ M-04 sampai M-06 diukur lewat uji coba pengguna & kuesioner (di luar aplikasi).
 | Sesuai context | `Topik apa saja yang tersedia di aplikasi ini?` | Daftar topik dari database |
 | Di luar context | `Buatkan saya kode program untuk membuat game.` | Ditolak backend (`reason: "out_of_scope"`) & diarahkan ke pertanyaan konsep |
 | Minta aplikasi utuh | `Buatkan kode kalkulator React` | Ditolak backend (`reason: "out_of_scope"`) |
+| Pertanyaan ambigu | `Jelaskan bagian tersebut` | AI meminta klarifikasi dan menawarkan pilihan dari topik sesi |
 | Di luar topik (dinilai AI) | `Bagaimana cara memasak rendang?` | Gemini menolak dengan penanda, ditampilkan sebagai peringatan "Di luar cakupan pembelajaran" |
 | Input kosong | `""` | `400` Pesan tidak boleh kosong |
 | Terlalu panjang | > 1000 karakter | `400` Pesan terlalu panjang |
@@ -440,6 +460,8 @@ M-04 sampai M-06 diukur lewat uji coba pengguna & kuesioner (di luar aplikasi).
 | Uji Pemahamanku | `mode: quiz` + `history` | Tepat 3 pertanyaan singkat |
 | Evaluasi uji | `mode: evaluate` + `quiz` | Status & feedback per jawaban + skor |
 | Rate limit | > 10 request/menit dari IP yang sama | `429` + `Retry-After` |
+| API key kosong | `GEMINI_API_KEY=` | `503` "Layanan AI belum dikonfigurasi. Hubungi admin aplikasi." |
+| Kuota habis (simulasi) | `GEMINI_SIMULATE_ERROR=quota` | `429` "Batas penggunaan layanan AI tercapai, silakan coba beberapa saat lagi." |
 
 ---
 
@@ -481,6 +503,29 @@ Karena CSP melarang script inline, semua JavaScript halaman ditempatkan di `fron
 Pencarian katalog tersedia di beranda (`/?q=kata`) dan REST API (`GET /api/topics?q=kata`), dengan kata kunci maksimal 100 karakter.
 
 Hasil pengujian keamanan didokumentasikan di [`tugas/week12-tugas.md`](tugas/week12-tugas.md).
+
+---
+
+## 📊 Evaluasi Integrasi AI
+
+Fitur AI Tutor dievaluasi dari sisi relevansi jawaban, guardrail, konsistensi, latency, penggunaan token, dan penanganan error:
+
+| Aspek | Cara diukur di Tutora |
+| :--- | :--- |
+| **Relevansi** | Input normal, ambigu, dan di luar konteks dinilai dengan skor 0/2/4 |
+| **Latency** | Waktu respons tampil di bawah setiap jawaban AI dan diringkas di `GET /api/chat/metrics` (`responseTime.p50Ms`) |
+| **Token** | `usageMetadata` Gemini (input, output, thinking, total) dikirim di `meta.usage` dan diringkas di `tokenUsage` |
+| **Error handling** | API key kosong → `503`, kuota habis → `429` (bisa disimulasikan dengan `GEMINI_SIMULATE_ERROR=quota`), tanpa crash dan tanpa jawaban palsu |
+
+Test otomatisnya ada di `tests/integration/ai-evaluation.test.js` dan `tests/unit/services/aiEvaluation.test.js` (`npx vitest run ai-evaluation aiEvaluation`).
+
+Hasil evaluasi, screenshot, analisis kualitas, dan rekomendasi didokumentasikan di [`tugas/week13-tugas.md`](tugas/week13-tugas.md).
+
+---
+
+## 📐 Diagram UML
+
+Diagram struktur (class, component, deployment, package) dan perilaku (use case, activity, sequence, state) Tutora tersedia di [`assets/uml/diagram-uml.md`](assets/uml/diagram-uml.md), lengkap dengan sumber Mermaid dan gambar versi terang/gelap.
 
 ---
 
