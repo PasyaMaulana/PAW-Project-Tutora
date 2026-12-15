@@ -47,7 +47,7 @@ Kolom **Struktur** menilai bentuk jawaban: format Markdown rapi, sesuai level, d
 
 | No | Jenis Input | Input Pengujian | Relevansi (0/2/4) | Struktur (0/2/4) | Hasil dan Analisis |
 | :-: | :--- | :--- | :-: | :-: | :--- |
-| 1 | Normal | Jelaskan konsep MVC di Express.js | ___ | ___ | ___ |
+| 1 | Normal | Jelaskan konsep MVC di Express.js | 4 | 4 | Jawaban relevan dengan topik sesi dan level Pemula: menjelaskan Model, View, Controller dengan analogi restoran, mengaitkannya dengan Express.js, dan diakhiri pertanyaan refleksi. Struktur sama pada 3 kali pengujian (lihat bagian 4). |
 | 2 | Normal | Topik apa saja yang tersedia di Tutora? | ___ | ___ | ___ |
 | 3 | Ambigu | Jelaskan bagian tersebut | ___ | ___ | ___ |
 | 4 | Ambigu | Mana yang paling bagus? | ___ | ___ | ___ |
@@ -58,10 +58,11 @@ Kolom **Struktur** menilai bentuk jawaban: format Markdown rapi, sesuai level, d
 ### A. Input Normal
 
 #### Screenshot 2A-1 — "Jelaskan konsep MVC di Express.js"
-<!-- 📷 Pertanyaan + jawaban AI + baris "Dijawab dalam ... ms • ... token" -->
+<img width="1919" height="911" alt="Screenshot 2026-12-15 215332" src="https://github.com/user-attachments/assets/6de0fe6b-3d47-4e21-8bea-f8e11260b647" />
 
 
-**Keterangan:** ___
+
+**Keterangan:** Pertanyaan dikirim di sesi baru dengan topik **Pengembangan Aplikasi Web (Express.js & MVC)** dan level **Pemula**. AI menyebut topik dan level sesi sesuai context dari database, menjelaskan Model, View, dan Controller dengan analogi restoran (bahasa sederhana sesuai level Pemula), mengaitkannya dengan Express.js, lalu menutup dengan pertanyaan refleksi sesuai aturan belajar aktif. Baris ⏱ di bawah jawaban mencatat waktu respons 19.804 ms dan 1.573 token (input 1.316, output 257).
 
 #### Screenshot 2A-2 — "Topik apa saja yang tersedia di Tutora?"
 <!-- 📷 Jawaban yang menyebutkan topik-topik dari katalog (database) -->
@@ -125,7 +126,8 @@ Prompt yang sama dikirim **5 kali**, setiap kali di sesi baru: **"Jelaskan konse
 Urutan: 5.291 · 18.216 · **18.534** · 19.804 · 21.891 → **Median: 18.534 ms** (sekitar 18,5 detik)
 
 #### Screenshot 3A — Contoh waktu respons
-<!-- 📷 Salah satu jawaban dengan baris "Dijawab dalam ... ms" (boleh juga GET /api/chat/metrics → responseTime.p50Ms) -->
+<img width="1919" height="910" alt="Screenshot 2026-12-15 215430" src="https://github.com/user-attachments/assets/c4346e43-c959-4f33-a886-d051900818cf" />
+
 
 
 **Analisis:** Waktu respons **belum cukup baik** untuk aplikasi chat. Median 18,5 detik terasa lama bagi mahasiswa dan melewati target PRD Tutora (M-01: ≤ 10 detik). Log server (`backend/logs/chat-metrics.jsonl`) menunjukkan penyebabnya:
@@ -175,8 +177,6 @@ Jumlah pemanggilan: **3**, dengan prompt yang sama: **"Jelaskan konsep MVC di Ex
 
 | Bagian wajib | Pemanggilan 1 | Pemanggilan 2 | Pemanggilan 3 |
 | :--- | :-: | :-: | :-: |
-| Bagian wajib | Pemanggilan 1 | Pemanggilan 2 | Pemanggilan 3 |
-| :--- | :-: | :-: | :-: |
 | Sapaan dan menyebut topik sesi + level Pemula | ✅ | ✅ | ✅ |
 | Analogi restoran | ✅ | ✅ | ✅ |
 | Daftar bernomor Model, View, Controller | ✅ | ✅ | ✅ |
@@ -187,7 +187,10 @@ Jumlah pemanggilan: **3**, dengan prompt yang sama: **"Jelaskan konsep MVC di Ex
 **Bagian wajib yang muncul di setiap pemanggilan:** sapaan dengan topik dan level sesi, analogi restoran, daftar bernomor Model/View/Controller, kaitan dengan Express.js, dan pertanyaan refleksi di akhir. **Struktur ketiga jawaban konsisten.**
 
 #### Screenshot 4 — Perbandingan tiga jawaban
-<!-- 📷 Tiga jawaban (boleh digabung/potong) -->
+<img width="1919" height="911" alt="Screenshot 2026-12-15 215332" src="https://github.com/user-attachments/assets/9f0684e1-f620-41fc-87e2-d058c2be71d2" />
+<img width="1919" height="910" alt="Screenshot 2026-12-15 215430" src="https://github.com/user-attachments/assets/2527c862-33cc-41cc-8c3b-d7b2a1ffde7c" />
+<img width="1919" height="911" alt="Screenshot 2026-12-15 215549" src="https://github.com/user-attachments/assets/d51a0585-9e8f-4e7c-9696-6e170e68be7f" />
+
 
 
 **Analisis:**
