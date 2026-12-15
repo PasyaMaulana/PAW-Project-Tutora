@@ -148,24 +148,26 @@ Jadi lambatnya bukan karena aplikasi Tutora atau database, melainkan karena mode
 
 | Skenario | Cara pengujian | Status HTTP | Pesan yang diterima pengguna |
 | :--- | :--- | :-: | :--- |
-| API key tidak tersedia (Gemini) | `GEMINI_API_KEY` dikosongkan di `backend/.env`, server di-restart | 503 | ___ |
+| API key tidak tersedia (Gemini) | `GEMINI_API_KEY` dikosongkan di `backend/.env`, server di-restart | 503 | "Layanan AI belum dikonfigurasi. Hubungi admin aplikasi." |
 | API key tidak tersedia (OpenAI) | Tidak diuji, karena Tutora hanya memakai Gemini | – | – |
-| Kuota API habis | `GEMINI_SIMULATE_ERROR=quota` di `backend/.env`, server di-restart | 429 | ___ |
+| Kuota API habis | `GEMINI_SIMULATE_ERROR=quota` di `backend/.env`, server di-restart | 429 | "Batas penggunaan layanan AI tercapai, silakan coba beberapa saat lagi." |
 
-**Pesan error kunci kosong (Gemini):** ___
+**Pesan error kunci kosong (Gemini):** "Layanan AI belum dikonfigurasi. Hubungi admin aplikasi."
 **Pesan error kunci kosong (OpenAI):** Tidak berlaku; Tutora tidak memakai OpenAI.
 
 #### Screenshot 3B-1 — API key tidak tersedia
-<!-- 📷 Bubble error merah di chat + (opsional) peringatan di terminal server -->
+<img width="1919" height="909" alt="Screenshot 2026-12-15 224728" src="https://github.com/user-attachments/assets/fb8befe8-eed4-41b2-b552-677839f46d04" />
 
 
-**Keterangan:** ___
+
+**Keterangan:** `GEMINI_API_KEY` dikosongkan di `backend/.env`, lalu server di-restart secara manual (nodemon tidak memantau perubahan `.env`). Saat pertanyaan "apa itu express js?" dikirim, aplikasi **tidak crash** dan langsung menampilkan bubble merah **"Layanan AI belum dikonfigurasi. Hubungi admin aplikasi."** dengan tombol **Coba lagi**. Backend membalas status **503** tanpa memanggil Gemini, sehingga respons langsung muncul tanpa menunggu (tab Network DevTools menunjukkan request `chat` berstatus **503** dalam 3 ms; log server mencatat durasi 0 ms). Pesan ini tidak membocorkan detail teknis maupun API key, tidak ada jawaban palsu, dan pesan error tidak disimpan ke riwayat belajar. Halaman lain (beranda, katalog, admin) tetap berjalan normal.
 
 #### Screenshot 3B-2 — Kuota API habis (simulasi)
-<!-- 📷 Bubble error merah "Batas penggunaan layanan AI tercapai..." + (opsional) DevTools Network status 429 -->
+<img width="1919" height="911" alt="Screenshot 2026-12-15 225005" src="https://github.com/user-attachments/assets/12a2592c-0762-4577-b4ae-9a3dada65417" />
 
 
-**Keterangan:** ___
+
+**Keterangan:** API key dikembalikan, lalu `GEMINI_SIMULATE_ERROR=quota` ditambahkan di `backend/.env` dan server di-restart. Opsi ini membuat setiap panggilan ke Gemini gagal dengan error yang sama seperti kuota habis (`429 RESOURCE_EXHAUSTED`), tanpa benar-benar menghabiskan kuota. Error tetap melewati jalur penanganan yang sama dengan error asli: model cadangan dicoba lebih dulu, lalu error dipetakan oleh `toServiceError()`. Hasilnya, aplikasi **tidak crash** dan menampilkan bubble merah **"Batas penggunaan layanan AI tercapai, silakan coba beberapa saat lagi."** dengan tombol **Coba lagi**. Tab Network menunjukkan request `chat` berstatus **429**. Pesan teknis asli dari Gemini (`RESOURCE_EXHAUSTED …`) hanya dicatat di log server dan tidak dikirim ke browser. Aplikasi juga **tidak menampilkan jawaban palsu** seolah-olah berhasil.
 
 **Cara kerja penanganan error:**
 - **API key kosong:** `config/gemini.js` mendeteksi key tidak ada saat server dinyalakan dan menampilkan peringatan di terminal. Setiap permintaan chat langsung dibalas `503`, tanpa memanggil Gemini.
@@ -236,16 +238,20 @@ Rubrik tiga butir (0, 2, atau 4) untuk setiap hasil yang dianalisis: **ketepatan
 
 | Hasil | Ketepatan temuan | Penyebab | Usulan perbaikan | Total (maks 12) |
 | :--- | :-: | :-: | :-: | :-: |
-| ___ | ___ | ___ | ___ | ___ |
-| ___ | ___ | ___ | ___ | ___ |
+| Latency tinggi (median 18,5 detik) | 4 | 4 | 4 | 12 |
+| Token input besar dan terus bertambah dalam satu sesi | 4 | 4 | 4 | 12 |
+| Format jawaban berbeda antarmodel | 4 | 4 | 4 | 12 |
 
 **Penjelasan:**
-- **Temuan 1:** ___
-  - Penyebab: ___
-  - Usulan perbaikan: ___
-- **Temuan 2:** ___
-  - Penyebab: ___
-  - Usulan perbaikan: ___
+- **Temuan 1: Latency tinggi.** Median waktu respons 18.534 ms, jauh di atas target PRD (≤ 10 detik). Hanya 1 dari 5 pemanggilan yang selesai dalam 5,3 detik. Selama pengujian juga beberapa kali muncul error `503` (server AI sibuk) dan `504` (timeout).
+  - Penyebab: model utama `gemini-3.6-flash` sering sibuk atau tidak menjawab dalam batas 15 detik (`GEMINI_TIMEOUT_MS`). Aplikasi baru pindah ke model cadangan `gemini-2.5-flash` setelah batas itu habis, sehingga waktu total menjadi 15 detik ditambah 3–7 detik. Ini terbukti dari log `chat-metrics.jsonl`: 4 dari 5 jawaban berasal dari model cadangan.
+  - Usulan perbaikan: (1) jadikan `gemini-2.5-flash` sebagai model utama karena lebih stabil, dan pakai `gemini-3.6-flash` sebagai cadangan; (2) turunkan `GEMINI_TIMEOUT_MS` menjadi sekitar 8 detik supaya perpindahan ke model cadangan lebih cepat; (3) jangka panjang, gunakan *streaming* (`generateContentStream`) supaya teks mulai tampil sebelum jawaban selesai.
+- **Temuan 2: Token input besar dan terus bertambah.** Setiap pertanyaan memakai sekitar 1.265–1.316 token input, padahal pertanyaannya hanya beberapa kata. Dalam satu sesi, token input naik dari 1.316 menjadi 2.280 setelah 5 giliran.
+  - Penyebab: setiap permintaan mengirim *system instruction* lengkap beserta **seluruh** daftar topik dari database (sekitar 99% token input), ditambah semua riwayat percakapan sesi tersebut.
+  - Usulan perbaikan: (1) kirim detail lengkap hanya untuk topik sesi yang aktif, sedangkan topik lain cukup nama dan kategori; (2) batasi riwayat yang dikirim, misalnya hanya 6 pesan terakhir, atau ringkas riwayat lama; (3) manfaatkan *context caching* Gemini untuk bagian *system instruction* yang selalu sama.
+- **Temuan 3: Format jawaban berbeda antarmodel.** Untuk prompt yang sama, jawaban dari `gemini-3.6-flash` (pemanggilan 4) memakai sub-judul dan butir bertingkat, sedangkan jawaban dari `gemini-2.5-flash` memakai daftar bernomor sederhana. Isi materinya tetap benar.
+  - Penyebab: setiap model menafsirkan instruksi format dengan gaya masing-masing, dan model yang menjawab berubah-ubah karena mekanisme fallback.
+  - Usulan perbaikan: (1) tulis templat format yang lebih tegas di *system instruction* (misalnya: paragraf pembuka, daftar bernomor, satu contoh, pertanyaan refleksi); (2) setelah perbaikan Temuan 1, sebagian besar jawaban akan berasal dari satu model yang sama sehingga gaya jawaban lebih seragam.
 
 ### Perbaikan yang sudah diterapkan di Week 13
 
@@ -260,9 +266,14 @@ Rubrik tiga butir (0, 2, atau 4) untuk setiap hasil yang dianalisis: **ketepatan
 
 ## 7. Kesimpulan dan Rekomendasi
 
-**Kesimpulan:** ___
+**Kesimpulan:** Integrasi Google Gemini di Tutora sudah **relevan dan aman**. Ketujuh input pengujian mendapat skor 4/4: jawaban memakai data topik dari database dan menyesuaikan level, input ambigu dijawab dengan permintaan klarifikasi, dan input di luar konteks ditolak lewat dua lapis guardrail (`promptGuard.js` sebelum Gemini dipanggil, dan penanda `[DILUAR_KONTEKS]` dari Gemini). Struktur jawaban untuk prompt yang sama konsisten. Error handling berjalan baik: API key kosong menghasilkan 503 dan kuota habis menghasilkan 429, keduanya dengan pesan yang jelas, tanpa crash, tanpa jawaban palsu, dan tanpa membocorkan detail internal. Kelemahan utamanya ada pada **performa**: median latency 18,5 detik karena model utama sering sibuk, serta token input yang besar karena seluruh context dikirim di setiap permintaan.
 
-**Rekomendasi:** ___
+**Rekomendasi:**
+1. Tukar urutan model: `gemini-2.5-flash` sebagai model utama dan `gemini-3.6-flash` sebagai cadangan, lalu turunkan `GEMINI_TIMEOUT_MS` menjadi sekitar 8 detik.
+2. Kurangi token input: kirim detail lengkap hanya untuk topik aktif dan batasi riwayat percakapan yang dikirim.
+3. Pertegas templat format jawaban di *system instruction* agar gaya jawaban seragam walaupun model berganti.
+4. Pertimbangkan *streaming response* agar pengguna langsung melihat jawaban mulai muncul.
+5. Pantau `GET /api/chat/metrics` (median latency, tingkat error, rata-rata token) secara berkala untuk menilai dampak perbaikan.
 
 ---
 
