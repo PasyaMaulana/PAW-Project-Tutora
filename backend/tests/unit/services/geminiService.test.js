@@ -76,7 +76,7 @@ describe('services/geminiService', () => {
 
       const hasil = await askTutor({ message: 'Apa itu encapsulation?', topicId: 4, level: 'Pemula' });
 
-      expect(hasil).toEqual({ mode: 'ask', model: 'model-utama-test', topic: { id: 4, nama: topicOop.nama }, reply: 'Encapsulation adalah...' });
+      expect(hasil).toEqual({ mode: 'ask', model: 'model-utama-test', topic: { id: 4, nama: topicOop.nama }, usage: null, reply: 'Encapsulation adalah...' });
       const arg = generateContent.mock.calls[0][0];
       expect(arg.model).toBe('model-utama-test');
       expect(arg.config.systemInstruction).toContain(topicOop.nama);

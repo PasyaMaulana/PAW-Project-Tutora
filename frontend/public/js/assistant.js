@@ -153,7 +153,29 @@
           ? '<p class="mt-1 text-[11px] text-slate-400">Jawaban ini tidak disimpan ke riwayat belajar.</p>'
           : '') +
       '</div>';
+    if (options.stats) {
+      // Waktu respons & token (evaluasi Week 13). textContent agar tetap aman.
+      const stats = document.createElement('p');
+      stats.className = 'ai-stats mt-1 flex items-center gap-1 text-[11px] text-slate-400';
+      stats.innerHTML = '<iconify-icon icon="lucide:timer" width="12" height="12"></iconify-icon><span></span>';
+      stats.querySelector('span').textContent = options.stats;
+      row.lastChild.appendChild(stats);
+    }
     return appendRow(row);
+  }
+
+  /** Teks ringkas waktu respons (diukur browser) dan jumlah token Gemini dari meta respons API. */
+  function formatStats(res) {
+    if (!res || typeof res.latencyMs !== 'number') return '';
+    const fmt = function (n) { return Number(n || 0).toLocaleString('id-ID'); };
+    const parts = ['Dijawab dalam ' + fmt(res.latencyMs) + ' ms'];
+    const usage = res.meta && res.meta.usage;
+    if (usage && typeof usage.totalTokens === 'number') {
+      parts.push(fmt(usage.totalTokens) + ' token (input ' + fmt(usage.inputTokens) + ', output ' + fmt(usage.outputTokens) + ')');
+    } else {
+      parts.push('tanpa panggilan AI');
+    }
+    return parts.join(' • ');
   }
 
   /**
@@ -277,6 +299,7 @@
     const body = Object.assign({ level: currentLevel(), sessionId: ensureSession().id }, payload);
     if (topic.id) body.topicId = topic.id;
 
+    const started = performance.now(); // Latency diukur dari request dikirim sampai respons selesai diterima
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -289,7 +312,7 @@
       if (!res.ok || !json || !json.success) {
         return { ok: false, message: (json && json.message) || 'Layanan AI sedang tidak tersedia. Silakan coba lagi nanti.' };
       }
-      return { ok: true, data: json.data };
+      return { ok: true, data: json.data, meta: json.meta || null, latencyMs: Math.round(performance.now() - started) };
     } catch (_) {
       return { ok: false, message: 'Gagal terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.' };
     }
@@ -335,11 +358,11 @@
     }
 
     if (res.data.blocked) {
-      addAiBubble(res.data.reply, { blocked: true, reason: res.data.reason }); // Penolakan guardrail tidak disimpan ke riwayat
+      addAiBubble(res.data.reply, { blocked: true, reason: res.data.reason, stats: formatStats(res) }); // Penolakan guardrail tidak disimpan ke riwayat
       return finishTurn();
     }
 
-    const row = addAiBubble(res.data.reply);
+    const row = addAiBubble(res.data.reply, { stats: formatStats(res) });
     attachActionBar(row);
     saveToHistory(ensureSession(), { type: 'qa', mode: 'ask', question: message, answer: res.data.reply, level: currentLevel() });
     finishTurn();
@@ -361,7 +384,7 @@
       return finishTurn();
     }
 
-    const row = addAiBubble(res.data.reply, { blocked: res.data.blocked, reason: res.data.reason });
+    const row = addAiBubble(res.data.reply, { blocked: res.data.blocked, reason: res.data.reason, stats: formatStats(res) });
     if (!res.data.blocked) {
       attachActionBar(row);
       saveToHistory(session, { type: 'qa', mode: mode, question: action.prompt, answer: res.data.reply, level: currentLevel() });

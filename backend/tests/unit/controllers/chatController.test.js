@@ -31,6 +31,7 @@ describe('controllers/chatController', () => {
       expect(body).toEqual({
         success: true,
         data: { mode: 'ask', topic: { id: 4, nama: topicOop.nama }, reply: 'Encapsulation adalah...', level: 'Pemula' },
+        meta: { durationMs: expect.any(Number), provider: 'Google Gemini', usage: null },
       });
       expect(record).toHaveBeenCalledWith(expect.objectContaining({ mode: 'ask', success: true, statusCode: 200, sessionId: 's-123' }));
     });

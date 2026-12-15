@@ -15,11 +15,17 @@ exports.chat = async (req, res) => {
 
   try {
     const result = await askTutor(req.chat);
-    metrics.record({ mode, sessionId, success: true, statusCode: 200, durationMs: Date.now() - started, model: result.model });
+    const durationMs = Date.now() - started;
+    metrics.record({ mode, sessionId, success: true, statusCode: 200, durationMs, model: result.model, usage: result.usage });
 
-    // Nama model internal tidak perlu dikirim ke frontend
-    const { model, ...data } = result;
-    res.json({ success: true, data: { ...data, level: req.chat.level } });
+    // Nama model internal tidak perlu dikirim ke frontend.
+    // meta = data evaluasi (Week 13): waktu proses di server & jumlah token Gemini, terlihat di DevTools -> Network.
+    const { model, usage, ...data } = result;
+    res.json({
+      success: true,
+      data: { ...data, level: req.chat.level },
+      meta: { durationMs, provider: 'Google Gemini', usage: usage || null },
+    });
   } catch (err) {
     const statusCode = err instanceof AIServiceError ? err.statusCode : 500;
     if (!(err instanceof AIServiceError)) console.error('Chat error:', err);

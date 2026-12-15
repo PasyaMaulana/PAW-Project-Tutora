@@ -38,6 +38,7 @@ describe('Integration: POST /api/chat', () => {
       expect(res.body).toEqual({
         success: true,
         data: { mode: 'ask', topic: { id: 4, nama: topicOop.nama }, reply: 'Encapsulation adalah membungkus data dan method.', level: 'Pemula' },
+        meta: { durationMs: expect.any(Number), provider: 'Google Gemini', usage: null },
       });
       const instruksi = generateContent.mock.calls[0][0].config.systemInstruction;
       expect(instruksi).toContain(topicOop.nama); // data dari model ikut menjadi context AI

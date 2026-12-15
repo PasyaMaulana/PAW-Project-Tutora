@@ -201,6 +201,20 @@ function buildContents({ mode, message, history, quiz }) {
 // ============================================================================
 // Pemanggilan Gemini dengan model cadangan
 // ============================================================================
+/**
+ * Mengambil jumlah token dari usageMetadata respons Gemini (jika tersedia).
+ * @returns {{ inputTokens: number, outputTokens: number, thinkingTokens: number, totalTokens: number }|null}
+ */
+function extractUsage(response) {
+  const u = response && response.usageMetadata;
+  if (!u) return null;
+  const inputTokens = Number(u.promptTokenCount) || 0;
+  const outputTokens = Number(u.candidatesTokenCount) || 0;
+  const thinkingTokens = Number(u.thoughtsTokenCount) || 0;
+  const totalTokens = Number(u.totalTokenCount) || inputTokens + outputTokens + thinkingTokens;
+  return { inputTokens, outputTokens, thinkingTokens, totalTokens };
+}
+
 async function generate(contents, extraConfig) {
   const models = [gemini.model, gemini.fallbackModel].filter(Boolean);
   let lastError;
@@ -331,7 +345,7 @@ async function askTutor({ mode = 'ask', message = null, topicId = null, level = 
     if (questions.length < QUIZ_SIZE) {
       throw new AIServiceError('AI gagal menyusun pertanyaan uji, silakan coba lagi.', 502);
     }
-    return { mode, model, topic, questions: questions.slice(0, QUIZ_SIZE) };
+    return { mode, model, topic, usage: extractUsage(response), questions: questions.slice(0, QUIZ_SIZE) };
   }
 
   // 3b. Mode evaluasi jawaban uji: status + feedback per jawaban
@@ -357,6 +371,7 @@ async function askTutor({ mode = 'ask', message = null, topicId = null, level = 
       mode,
       model,
       topic,
+      usage: extractUsage(response),
       results,
       score: results.filter((r) => r.status === 'benar').length,
       total: QUIZ_SIZE,
@@ -369,13 +384,14 @@ async function askTutor({ mode = 'ask', message = null, topicId = null, level = 
   const raw = (response && response.text ? response.text : '').trim();
   if (!raw) {
     const blockReason = response && response.promptFeedback && response.promptFeedback.blockReason;
-    if (blockReason) return { mode, model, topic, reply: SAFETY_REPLY, blocked: true, reason: 'safety' };
+    if (blockReason) return { mode, model, topic, usage: extractUsage(response), reply: SAFETY_REPLY, blocked: true, reason: 'safety' };
     throw new AIServiceError('AI tidak memberikan jawaban, silakan ulangi pertanyaan Anda.', 502);
   }
 
+  const usage = extractUsage(response);
   const { reply, outOfScope } = reviewReply(raw);
-  if (outOfScope) return { mode, model, topic, reply, blocked: true, reason: 'out_of_scope' };
-  return { mode, model, topic, reply };
+  if (outOfScope) return { mode, model, topic, usage, reply, blocked: true, reason: 'out_of_scope' };
+  return { mode, model, topic, usage, reply };
 }
 
-module.exports = { askTutor, buildSystemInstruction, hasLongCodeBlock, reviewReply, AIServiceError };
+module.exports = { askTutor, buildSystemInstruction, hasLongCodeBlock, reviewReply, extractUsage, AIServiceError };

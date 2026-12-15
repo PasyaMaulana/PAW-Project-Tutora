@@ -36,6 +36,7 @@ function record(entry) {
     durationMs: Math.round(entry.durationMs),
     model: entry.model || null,
     sessionId: entry.sessionId || null,
+    usage: entry.usage || null, // Jumlah token Gemini (Week 13), bukan isi percakapan
   });
   fs.appendFile(METRICS_FILE, line + '\n', (err) => {
     if (err) console.error('Failed to write chat metrics:', err.message);
@@ -65,6 +66,25 @@ function percentile(values, p) {
 }
 
 const pct = (part, total) => (total ? Math.round((part / total) * 1000) / 10 : null);
+
+/**
+ * Ringkasan penggunaan token Gemini (Week 13) dari permintaan yang berhasil dan memiliki data token.
+ */
+function summarizeTokens(entries) {
+  const withUsage = entries.filter((e) => e.usage && typeof e.usage.totalTokens === 'number');
+  const sum = (key) => withUsage.reduce((acc, e) => acc + (Number(e.usage[key]) || 0), 0);
+  const avg = (key) => (withUsage.length ? Math.round(sum(key) / withUsage.length) : null);
+  return {
+    provider: 'Google Gemini',
+    requests: withUsage.length,
+    totalInputTokens: sum('inputTokens'),
+    totalOutputTokens: sum('outputTokens'),
+    totalTokens: sum('totalTokens'),
+    avgInputTokens: avg('inputTokens'),
+    avgOutputTokens: avg('outputTokens'),
+    avgTotalTokens: avg('totalTokens'),
+  };
+}
 
 /**
  * Ringkasan metrik untuk endpoint GET /api/chat/metrics
@@ -106,6 +126,7 @@ function getSummary() {
       sessionsWithQuiz: quizSessions.size,
       percent: pct(quizSessions.size, sessions.size),
     },
+    tokenUsage: summarizeTokens(successes),
     requestsByMode: byMode,
   };
 }
