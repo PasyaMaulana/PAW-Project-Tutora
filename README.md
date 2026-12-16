@@ -18,10 +18,10 @@ Project dipisah menjadi **`backend/`** (server Express berpola MVC: Model, Contr
 PAW-Project-Tutora/
 ├── assets/
 │   └── uml/
-│       ├── diagram-uml.md        # Dokumentasi diagram UML (struktur & perilaku)
-│       ├── structure/            # Sumber Mermaid: class, component, deployment, package
-│       ├── behavior/             # Sumber Mermaid: use case, activity, sequence, state
-│       └── img/                  # Gambar diagram versi terang & gelap
+│       ├── structure/
+│       │   └── structure-diagram.md  # Class, object, component, deployment, package
+│       └── behavioral/
+│           └── behavior-diagram.md   # Use case, activity, sequence, state machine
 ├── backend/
 │   ├── config/
 │   │   ├── index.js              # Konfigurasi aplikasi, port, & pemuatan .env
@@ -525,7 +525,10 @@ Hasil evaluasi, screenshot, analisis kualitas, dan rekomendasi didokumentasikan 
 
 ## 📐 Diagram UML
 
-Diagram struktur (class, component, deployment, package) dan perilaku (use case, activity, sequence, state) Tutora tersedia di [`assets/uml/diagram-uml.md`](assets/uml/diagram-uml.md), lengkap dengan sumber Mermaid dan gambar versi terang/gelap.
+Diagram UML Tutora ditulis dengan Mermaid dan dibagi menjadi dua file:
+
+- [`assets/uml/structure/structure-diagram.md`](assets/uml/structure/structure-diagram.md): class, object, component, deployment, dan package diagram.
+- [`assets/uml/behavioral/behavior-diagram.md`](assets/uml/behavioral/behavior-diagram.md): use case diagram, lalu activity diagram dan sequence diagram untuk setiap use case, serta state machine diagram.
 
 ---
 
