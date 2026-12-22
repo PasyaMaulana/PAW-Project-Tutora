@@ -24,6 +24,13 @@ module.exports = {
         tutoraDark: '#1e2238',
         tutoraYellow: '#f59e0b',
       },
+      keyframes: {
+        'toast-in': {
+          from: { opacity: '0', transform: 'translateY(-0.75rem)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+      animation: { 'toast-in': 'toast-in 0.3s ease-out' },
     },
   },
   plugins: [],
