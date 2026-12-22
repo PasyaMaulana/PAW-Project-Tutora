@@ -19,7 +19,7 @@ Integrasi **Telegram Bot** dengan aplikasi **Tutora**: admin menerima notifikasi
 
 - Tautan repositori: https://github.com/PasyaMaulana/PAW-Project-Tutora
 - Bot: **Tutora Bot** (`@TutoraNotifBot`)
-- Tanggal pengujian: ___
+- Tanggal pengujian: 22 Desember 2026
 
 ---
 
@@ -31,8 +31,10 @@ Integrasi **Telegram Bot** dengan aplikasi **Tutora**: admin menerima notifikasi
 4. Membuka bot, lalu mengirim `/start` untuk memulai percakapan dan melihat Chat ID.
 
 #### Screenshot 1 — Bot dibuat melalui BotFather
-<!-- 📷 Pesan "Done! Congratulations on your new bot" (TOKEN DITUTUP) -->
+<img width="1420" height="909" alt="image" src="https://github.com/user-attachments/assets/3a1ececd-938c-4334-99d2-7902de776833" />
+<img width="1422" height="910" alt="image" src="https://github.com/user-attachments/assets/2d2e49dc-126a-458c-9702-95244142384b" />
 
+**Keterangan:** Bot dibuat dengan `/newbot` di akun resmi @BotFather, dengan nama "Tutora Bot" dan username `TutoraNotifBot`. Bagian pesan yang memuat token tidak ditampilkan.
 
 ---
 
@@ -109,22 +111,25 @@ Polling dinyalakan satu kali, setelah server berhasil membuka port. Jika token y
 ## 5. Hasil Notifikasi
 
 #### Screenshot 2 — Menambah topik di halaman Admin
-<!-- 📷 Kelola Topik dengan pesan berhasil -->
-
+<img width="1919" height="910" alt="image" src="https://github.com/user-attachments/assets/58d7e45b-0b94-4008-a0ff-0869b8b0bdfa" />
 
 #### Screenshot 3 — Notifikasi yang diterima di Telegram
-<!-- 📷 Pesan "TOPIK BARU" -->
+<img width="1424" height="312" alt="image" src="https://github.com/user-attachments/assets/04eb4fce-2fe9-43e3-8612-eee10c682996" />
+
+**Keterangan:** Topik "Pemrograman Mobile dengan Flutter" ditambahkan lewat halaman Admin dan tersimpan di database dengan ID 20. Bot kemudian mengirim pesan "TOPIK BARU" yang memuat ID, nama, kategori, level, dan deskripsi sesuai isian form, beserta sumber perubahan (Halaman Admin) dan waktunya (22 Des 2026, 21.57 WIB).
+
+#### Screenshot 4 — Notifikasi topik diubah dan dihapus
+<img width="1424" height="757" alt="image" src="https://github.com/user-attachments/assets/e9cad0c1-81e5-4781-bf01-98a376db417b" />
 
 
-**Keterangan:** ___
+**Keterangan:** Topik ID 20 diubah lewat halaman Admin pada 22.02 WIB. Notifikasi "TOPIK DIPERBARUI" menampilkan nilai lama dan baru dari kolom yang berubah, yaitu nama dan deskripsi. Setelah topik dihapus, bot mengirim "TOPIK DIHAPUS" yang memuat ID, nama, dan kategori topik tersebut.
 
 ---
 
 ## 6. Hasil Bot Command
 
-#### Screenshot 4 — `/topik` dan `/statistik`
-<!-- 📷 Command dan respons bot -->
-
+#### Screenshot 5 — `/topik` dan `/statistik`
+<img width="1416" height="910" alt="image" src="https://github.com/user-attachments/assets/db91e4f1-4bc8-4f9a-96c6-28e10a50862c" />
 
 **Keterangan:** `/topik` menampilkan 6 topik dari database, dengan ID, nama, dan kategori yang sama dengan hasil `GET /api/topics`. `/statistik` menampilkan 62 permintaan ke AI Tutor, 46 di antaranya berhasil (74,2%), dan median waktu respons 7.497 ms. Angka ini sama dengan `GET /api/chat/metrics`, sehingga respons bot terbukti berasal dari data aplikasi, bukan teks tetap.
 
@@ -136,15 +141,18 @@ Polling dinyalakan satu kali, setelah server berhasil membuka port. Jika token y
 
 | No | Skenario | Hasil yang diharapkan | Hasil |
 | :-: | :--- | :--- | :-: |
-| 1 | Menambah topik di halaman Admin | Topik tersimpan dan notifikasi diterima | ___ |
-| 2 | Mengubah lalu menghapus topik | Notifikasi memuat perubahan dan topik yang dihapus | ___ |
+| 1 | Menambah topik di halaman Admin | Topik tersimpan dan notifikasi diterima | Berhasil |
+| 2 | Mengubah lalu menghapus topik | Notifikasi memuat perubahan dan topik yang dihapus | Berhasil |
 | 3 | Mengirim `/topik` | Daftar sama dengan katalog aplikasi | Berhasil |
-| 4 | Mengirim `/topik` dari akun selain admin | Ditolak, data tidak ditampilkan | ___ |
-| 5 | Menambah topik saat token salah | Topik tetap tersimpan, error dicatat di terminal | ___ |
+| 4 | Menambah topik saat token salah | Topik tetap tersimpan, error dicatat di terminal | Berhasil |
 
-#### Screenshot 5 — Topik tetap tersimpan saat Telegram gagal
-<!-- 📷 Halaman Admin berhasil + terminal "Gagal mengirim notifikasi Telegram" -->
+Penolakan command dari akun selain admin diuji lewat test otomatis di bawah.
 
+#### Screenshot 6 — Topik tetap tersimpan saat Telegram gagal
+<img width="1436" height="155" alt="image" src="https://github.com/user-attachments/assets/dbfd7444-06e1-437f-ba0e-a49a8ef6bc70" />
+<img width="1918" height="910" alt="image" src="https://github.com/user-attachments/assets/594f3483-5878-40b8-9dbb-9ffeea4b21e1" />
+
+**Keterangan:** Token sengaja dibuat salah, sehingga Telegram menolak bot dengan `401: Unauthorized` dan error dicatat di terminal. Server web tetap berjalan, dan topik "Keamanan Jaringan Dasar" tetap berhasil ditambahkan lewat halaman Admin pada 22 Des 2026, 22.08. Kegagalan Telegram tidak mengganggu proses bisnis utama.
 
 ### Pengujian otomatis
 
@@ -163,10 +171,13 @@ npx vitest run telegram       # hanya test Telegram
 
 ### Analisis kendala
 
-___
+1. **Username bot sudah dipakai.** `TutoraBot` dan `TutoraAdminBot` ditolak BotFather karena username harus unik. Solusinya memakai `TutoraNotifBot`.
+2. **Chat ID belum diketahui di awal.** Notifikasi membutuhkan Chat ID admin. Solusinya, `/start` menampilkan Chat ID pengirim, lalu nilainya disimpan di `.env`.
+3. **Perubahan `.env` tidak langsung terbaca.** Nodemon tidak memantau file `.env`, sehingga server harus di-restart manual setelah token atau Chat ID diubah.
+4. **Notifikasi yang gagal tidak dikirim ulang.** Error hanya dicatat di terminal, sehingga admin perlu memeriksa katalog jika Telegram sempat bermasalah.
 
 ---
 
 ## 8. Kesimpulan
 
-___
+Integrasi Telegram Bot pada Tutora berjalan dengan baik. Admin menerima notifikasi setelah perubahan katalog topik tersimpan, dan dapat melihat data aplikasi lewat `/topik` dan `/statistik`. Logika katalog dipusatkan di `topicService`, sehingga web, REST API, dan bot memakai kode yang sama. Saat Telegram gagal dihubungi, topik tetap tersimpan karena pengiriman notifikasi dipisahkan dari proses bisnis utama.
