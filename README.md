@@ -244,13 +244,13 @@ Backend menyediakan endpoint REST API yang terhubung langsung ke database Postgr
 ```json
 {
   "success": true,
-  "total": 6,
+  "total": 12,
   "data": [
     {
       "id": 1,
-      "nama": "Pengembangan Aplikasi Web (Express.js & MVC)",
+      "nama": "Pengembangan Aplikasi Web",
       "kategori": "Web Development",
-      "deskripsi": "Bimbingan konsep arsitektur MVC, routing Express.js, REST API CRUD, middleware logger, dan view engine EJS.",
+      "deskripsi": "Cara kerja website dari sisi tampilan dan server, pengolahan data, hingga aplikasi siap dipakai pengguna.",
       "icon": "lucide:globe",
       "levels": ["Pemula", "Menengah", "Lanjut"],
       "createdAt": "2026-11-10T13:44:21.000Z",
@@ -382,7 +382,7 @@ Pemetaan fitur PRD ke implementasi:
 ```json
 {
   "success": true,
-  "data": { "mode": "ask", "reply": "Bayangkan sebuah kapsul obat...", "topic": { "id": 4, "nama": "Pemrograman Berorientasi Objek (OOP)" }, "level": "Pemula" },
+  "data": { "mode": "ask", "reply": "Bayangkan sebuah kapsul obat...", "topic": { "id": 4, "nama": "Pemrograman Berorientasi Objek" }, "level": "Pemula" },
   "meta": {
     "durationMs": 4253,
     "provider": "Google Gemini",
