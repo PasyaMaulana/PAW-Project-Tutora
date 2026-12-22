@@ -23,10 +23,16 @@ PAW-Project-Tutora/
 │       └── behavioral/
 │           └── behavior-diagram.md   # Use case, activity, sequence, state machine
 ├── backend/
+│   ├── bot/
+│   │   ├── bot.js                # Pendaftaran command & long polling Telegram
+│   │   ├── commands.js           # Daftar command admin
+│   │   ├── adminOnly.js          # Pembatas command khusus admin
+│   │   └── handlers/             # Handler /start, /topik, /statistik
 │   ├── config/
 │   │   ├── index.js              # Konfigurasi aplikasi, port, & pemuatan .env
 │   │   ├── database.js           # Koneksi PostgreSQL (Sequelize)
 │   │   ├── gemini.js             # Konfigurasi Gemini: API key, model + cadangan, timeout, batas input, rate limit
+│   │   ├── telegram.js           # Instance Telegram Bot & chat ID admin
 │   │   └── admin.js              # Konfigurasi area Admin: kata sandi, kunci sesi, batas percobaan login (F-11)
 │   ├── controllers/
 │   │   ├── apiController.js      # REST API CRUD (/api/topics & /api/status)
@@ -53,9 +59,12 @@ PAW-Project-Tutora/
 │   │   └── index.js              # Agregator routing
 │   ├── services/
 │   │   ├── geminiService.js      # Komunikasi Gemini: context database, System Instruction, mode tutor
+│   │   ├── topicService.js       # Logika katalog topik, dipakai bersama web, REST API & bot (DRY)
+│   │   ├── telegramService.js    # Pengiriman notifikasi Telegram ke admin
 │   │   └── metricsService.js     # Pencatatan & ringkasan metrik M-01, M-02, M-03
 │   ├── utils/
 │   │   ├── format.js             # Helper format tanggal, parsing levels, validasi ID
+│   │   ├── telegramFormat.js     # Penyusun teks pesan Telegram
 │   │   ├── promptGuard.js        # Deteksi prompt injection, permintaan di luar cakupan & sanitasi teks
 │   │   ├── topicValidator.js     # Validasi data topik & kata pencarian (level, ikon, panjang teks)
 │   │   └── seed.js               # Seeder data awal topik
@@ -111,7 +120,8 @@ PAW-Project-Tutora/
 ├── tugas/
 │   ├── week11-tugas.md           # Dokumentasi hasil unit test, integration test & coverage
 │   ├── week12-tugas.md           # Dokumentasi pengujian keamanan (validasi, sanitasi, escape, SQLi, XSS)
-│   └── week13-tugas.md           # Evaluasi integrasi AI (relevansi, guardrail, latency, konsistensi, token, error)
+│   ├── week13-tugas.md           # Evaluasi integrasi AI (relevansi, guardrail, latency, konsistensi, token, error)
+│   └── week14-tugas.md           # Integrasi Telegram Bot (notifikasi, command, long polling)
 ├── .gitignore
 └── README.md
 ```
@@ -159,6 +169,10 @@ GEMINI_SIMULATE_ERROR=
 # Area Admin (Kelola Katalog Topik)
 ADMIN_PASSWORD=kata_sandi_admin_yang_kuat
 SESSION_SECRET=string_acak_panjang
+
+# Telegram Bot (opsional, kosongkan jika tidak dipakai)
+TELEGRAM_BOT_TOKEN=token_dari_botfather
+TELEGRAM_CHAT_ID=chat_id_admin
 ```
 API Key Gemini bisa dibuat gratis di [Google AI Studio](https://aistudio.google.com/apikey). File `.env` sudah masuk `.gitignore`, jadi API Key tidak ikut ter-commit dan tidak pernah dikirim ke frontend. Setiap kali `.env` diubah, **restart server secara manual** (nodemon hanya memantau file `.js` dan `.json`).
 
@@ -520,6 +534,29 @@ Fitur AI Tutor dievaluasi dari sisi relevansi jawaban, guardrail, konsistensi, l
 Test otomatisnya ada di `tests/integration/ai-evaluation.test.js` dan `tests/unit/services/aiEvaluation.test.js` (`npx vitest run ai-evaluation aiEvaluation`).
 
 Hasil evaluasi, screenshot, analisis kualitas, dan rekomendasi didokumentasikan di [`tugas/week13-tugas.md`](tugas/week13-tugas.md).
+
+---
+
+## 📨 Integrasi Telegram Bot
+
+Admin menerima notifikasi Telegram setiap topik ditambah, diubah, atau dihapus, baik lewat halaman Admin maupun REST API. Notifikasi dikirim setelah database berhasil diubah. Jika Telegram gagal, perubahan topik tetap tersimpan dan error hanya dicatat di terminal.
+
+| Command | Fungsi |
+| :--- | :--- |
+| `/start` | Panduan bot, dan menampilkan Chat ID bagi yang belum terdaftar sebagai admin |
+| `/topik` | Daftar topik di katalog, atau pencarian: `/topik web` |
+| `/statistik` | Ringkasan pemakaian AI Tutor |
+
+`/topik` dan `/statistik` hanya untuk chat yang terdaftar di `TELEGRAM_CHAT_ID`.
+
+**Cara mengaktifkan:**
+1. Buat bot lewat [@BotFather](https://t.me/BotFather), lalu isi `TELEGRAM_BOT_TOKEN` di `backend/.env`.
+2. Jalankan server, kirim `/start` ke bot, lalu isi Chat ID yang ditampilkan ke `TELEGRAM_CHAT_ID`.
+3. Restart server.
+
+Bot memakai **long polling**, jadi satu token hanya boleh dipakai oleh satu server yang sedang berjalan.
+
+Hasil implementasi dan pengujian didokumentasikan di [`tugas/week14-tugas.md`](tugas/week14-tugas.md).
 
 ---
 
