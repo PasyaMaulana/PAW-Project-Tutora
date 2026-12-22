@@ -7,6 +7,7 @@ const sequelize = require('./config/database');
 const { formatTanggal } = require('./utils/format');
 const { loadAdmin } = require('./middlewares/adminAuth');
 const securityHeaders = require('./middlewares/securityHeaders');
+const { startBot } = require('./bot/bot');
 
 const app = express();
 app.disable('x-powered-by'); // Jangan umumkan bahwa server memakai Express
@@ -95,6 +96,7 @@ function start() {
     console.log(`🕘 Riwayat      : http://localhost:${config.port}/riwayat`);
     console.log(`🔐 Admin        : http://localhost:${config.port}/admin`);
     console.log(`====================================================`);
+    startBot(); // Setelah port terbuka, agar proses ganda (port sudah terpakai) tidak ikut polling
   });
 
   // Cek status koneksi PostgreSQL dan sinkronisasi tabel
