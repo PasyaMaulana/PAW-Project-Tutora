@@ -1,9 +1,10 @@
 const Topic = require('../models/topicModel');
+const topicService = require('../services/topicService');
 const config = require('../config');
 const { DEFAULT_LEVELS } = require('../utils/format');
-const { validateTopic, validateSearch } = require('../utils/topicValidator');
 
 const ADMIN_LIST = '/admin/topics';
+const SOURCE = 'Halaman Admin'; // Ditampilkan di notifikasi Telegram
 const redirectWith = (res, type, message) => res.redirect(`${ADMIN_LIST}?${type}=${encodeURIComponent(message)}`);
 
 /**
@@ -12,12 +13,12 @@ const redirectWith = (res, type, message) => res.redirect(`${ADMIN_LIST}?${type}
  * Pengelolaan topik ada di area Admin.
  */
 exports.index = async (req, res) => {
-  let topics = [];
+  const keyword = (req.query || {}).q;
+  let result = { q: typeof keyword === 'string' ? keyword.trim() : '', error: null, topics: [] };
   let dbError = null;
-  const { q, error: searchError } = validateSearch((req.query || {}).q);
 
   try {
-    topics = searchError ? [] : await Topic.search(q);
+    result = await topicService.list(keyword);
   } catch (err) {
     console.error('Gagal memuat katalog topik:', err.message);
     dbError = 'Silakan muat ulang halaman beberapa saat lagi.';
@@ -27,10 +28,10 @@ exports.index = async (req, res) => {
     judul: `${config.appName} - Pembelajaran Adaptif Berbasis AI untuk Mahasiswa`,
     namaApp: config.appName,
     versiApp: config.appVersion,
-    topics,
+    topics: result.topics,
     dbError,
-    q,
-    searchError,
+    q: result.q,
+    searchError: result.error,
     success: req.query.success || null,
     error: req.query.error || null,
   });
@@ -84,13 +85,9 @@ exports.createForm = (req, res) => renderCreate(res);
  */
 exports.store = async (req, res) => {
   try {
-    const { errors, data } = validateTopic(req.body);
-    if (!errors.length && (await Topic.isNameTaken(data.nama))) {
-      errors.push(`Topik dengan nama "${data.nama}" sudah ada di katalog`);
-    }
-    if (errors.length) return renderCreate(res, { error: errors.join('. '), old: req.body });
+    const { status, errors, data } = await topicService.create(req.body, SOURCE);
+    if (status !== 'ok') return renderCreate(res, { error: errors.join('. '), old: req.body });
 
-    await Topic.createTopic(data);
     return redirectWith(res, 'success', `Topik "${data.nama}" berhasil ditambahkan ke katalog`);
   } catch (err) {
     console.error('Gagal menyimpan topik:', err.message);
@@ -117,20 +114,14 @@ exports.editForm = async (req, res) => {
  */
 exports.update = async (req, res) => {
   try {
-    const topic = await Topic.getById(req.params.id);
-    if (!topic) return redirectWith(res, 'error', 'Topik tidak ditemukan');
-
-    const { errors, data } = validateTopic(req.body);
-    if (!errors.length && (await Topic.isNameTaken(data.nama, topic.id))) {
-      errors.push(`Topik dengan nama "${data.nama}" sudah ada di katalog`);
-    }
-    if (errors.length) {
+    const { status, errors, topic, data } = await topicService.update(req.params.id, req.body, SOURCE);
+    if (status === 'not_found') return redirectWith(res, 'error', 'Topik tidak ditemukan');
+    if (status !== 'ok') {
       // Tampilkan kembali isian terakhir agar admin tidak perlu mengetik ulang
       const levels = Array.isArray(req.body.levels) ? req.body.levels : req.body.levels ? [req.body.levels] : [];
       return renderEdit(res, { ...topic.toJSON(), ...req.body, levels, id: topic.id }, errors.join('. '));
     }
 
-    await Topic.updateTopic(topic.id, data);
     return redirectWith(res, 'success', `Topik "${data.nama}" berhasil diperbarui`);
   } catch (err) {
     console.error('Gagal memperbarui topik:', err.message);
@@ -143,9 +134,9 @@ exports.update = async (req, res) => {
  */
 exports.delete = async (req, res) => {
   try {
-    const deleted = await Topic.deleteTopic(req.params.id);
-    if (!deleted) return redirectWith(res, 'error', 'Topik tidak ditemukan');
-    return redirectWith(res, 'success', `Topik "${deleted.nama}" berhasil dihapus dari katalog`);
+    const { status, topic } = await topicService.remove(req.params.id, SOURCE);
+    if (status === 'not_found') return redirectWith(res, 'error', 'Topik tidak ditemukan');
+    return redirectWith(res, 'success', `Topik "${topic.nama}" berhasil dihapus dari katalog`);
   } catch (err) {
     console.error('Gagal menghapus topik:', err.message);
     return redirectWith(res, 'error', 'Topik gagal dihapus. Silakan coba lagi.');

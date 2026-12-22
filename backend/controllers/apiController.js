@@ -1,7 +1,17 @@
 const Topic = require('../models/topicModel');
+const topicService = require('../services/topicService');
 const config = require('../config');
 const sequelize = require('../config/database');
-const { validateTopic, validateSearch } = require('../utils/topicValidator');
+
+const SOURCE = 'REST API'; // Ditampilkan di notifikasi Telegram
+// Hasil topicService -> kode status HTTP
+const HTTP_STATUS = { invalid: 400, not_found: 404, duplicate: 409 };
+
+/** Membalas hasil topicService yang tidak berhasil. */
+function sendFailure(res, { status, errors }, id) {
+  const message = status === 'not_found' ? `Topik dengan ID ${id} tidak ditemukan` : errors.join('. ');
+  return res.status(HTTP_STATUS[status]).json({ success: false, message, ...(status === 'invalid' ? { errors } : {}) });
+}
 
 /**
  * GET /api/status
@@ -33,11 +43,10 @@ exports.status = async (req, res) => {
  * Mengambil seluruh topik, atau hasil pencarian jika parameter q dikirim
  */
 exports.getAll = async (req, res) => {
-  const { q, error } = validateSearch((req.query || {}).q);
-  if (error) return res.status(400).json({ success: false, message: error });
-
   try {
-    const data = q ? await Topic.search(q) : await Topic.getAll();
+    const { q, error, topics: data } = await topicService.list((req.query || {}).q);
+    if (error) return res.status(400).json({ success: false, message: error });
+
     res.json({
       success: true,
       ...(q ? { query: q } : {}),
@@ -86,19 +95,13 @@ exports.getById = async (req, res) => {
  */
 exports.create = async (req, res) => {
   try {
-    const { errors, data } = validateTopic(req.body || {});
-    if (errors.length) {
-      return res.status(400).json({ success: false, message: errors.join('. '), errors });
-    }
-    if (await Topic.isNameTaken(data.nama)) {
-      return res.status(409).json({ success: false, message: `Topik dengan nama "${data.nama}" sudah ada` });
-    }
+    const result = await topicService.create(req.body, SOURCE);
+    if (result.status !== 'ok') return sendFailure(res, result);
 
-    const newTopic = await Topic.createTopic(data);
     res.status(201).json({
       success: true,
       message: 'Data topik berhasil ditambahkan ke database',
-      data: newTopic,
+      data: result.topic,
     });
   } catch (err) {
     console.error('API create topic error:', err.message);
@@ -113,24 +116,13 @@ exports.create = async (req, res) => {
 exports.update = async (req, res) => {
   try {
     const { id } = req.params;
-    const { errors, data } = validateTopic(req.body || {}, { partial: true });
-    if (errors.length) {
-      return res.status(400).json({ success: false, message: errors.join('. '), errors });
-    }
+    const result = await topicService.update(id, req.body, SOURCE, { partial: true });
+    if (result.status !== 'ok') return sendFailure(res, result, id);
 
-    const topic = await Topic.getById(id);
-    if (!topic) {
-      return res.status(404).json({ success: false, message: `Topik dengan ID ${id} tidak ditemukan` });
-    }
-    if (data.nama && (await Topic.isNameTaken(data.nama, topic.id))) {
-      return res.status(409).json({ success: false, message: `Topik dengan nama "${data.nama}" sudah ada` });
-    }
-
-    const updated = await Topic.updateTopic(topic.id, data);
     res.json({
       success: true,
       message: 'Data topik berhasil diperbarui di database',
-      data: updated,
+      data: result.topic,
     });
   } catch (err) {
     console.error('API update topic error:', err.message);
@@ -145,19 +137,13 @@ exports.update = async (req, res) => {
 exports.delete = async (req, res) => {
   try {
     const { id } = req.params;
-    const deleted = await Topic.deleteTopic(id);
-
-    if (!deleted) {
-      return res.status(404).json({
-        success: false,
-        message: `Topik dengan ID ${id} tidak ditemukan`,
-      });
-    }
+    const result = await topicService.remove(id, SOURCE);
+    if (result.status !== 'ok') return sendFailure(res, result, id);
 
     res.json({
       success: true,
       message: `Topik dengan ID ${id} berhasil dihapus dari database`,
-      data: deleted,
+      data: result.topic,
     });
   } catch (err) {
     res.status(500).json({
