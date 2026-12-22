@@ -15,9 +15,18 @@ process.env.GEMINI_TIMEOUT_MS = '2000';
 process.env.CHAT_RATE_LIMIT_PER_MINUTE = '1000'; // Supaya test lain tidak terkena 429
 process.env.ADMIN_LOGIN_LIMIT_PER_MINUTE = '10'; // Beberapa test perlu login berulang dalam satu file
 
+process.env.TELEGRAM_BOT_TOKEN = '1:token-palsu-untuk-test'; // Telegram selalu di-mock
+process.env.TELEGRAM_CHAT_ID = '1001';
+
 // Pesan error/peringatan yang memang diharapkan (misalnya simulasi Gemini gagal)
 // tidak perlu memenuhi output terminal saat test dijalankan.
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+  // Tidak ada test yang boleh menghubungi Telegram sungguhan
+  const { bot } = require('../../config/telegram');
+  vi.spyOn(bot.api, 'sendMessage').mockResolvedValue({ message_id: 1 });
+  vi.spyOn(bot.api, 'setMyCommands').mockResolvedValue(true);
+  vi.spyOn(bot, 'startPolling').mockResolvedValue();
 });
