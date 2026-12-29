@@ -1,12 +1,14 @@
 /**
- * Integration test monitoring (Week 15): X-Request-Id, /health, /ready, dan /api/metrics.
+ * Integration test monitoring (Week 15): X-Request-Id, /health, /ready, /api/metrics, dan load test.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const http = require('http');
 const request = require('supertest');
 const app = require('../../app');
 const sequelize = require('../../config/database');
 const Topic = require('../../models/topicModel');
 const requestMetrics = require('../../services/requestMetricsService');
+const { testEndpoint } = require('../../scripts/load-test');
 
 beforeEach(() => requestMetrics.reset());
 
@@ -56,5 +58,32 @@ describe('Integration: monitoring', () => {
     const summary = requestMetrics.getSummary();
     expect(summary.totalRequests).toBe(requestMetrics.MAX_SAMPLES * 2);
     expect(summary.responseTimeMs).toEqual({ samples: requestMetrics.MAX_SAMPLES, p50: 5, p95: 5, p99: 5 });
+  });
+});
+
+describe('scripts/load-test', () => {
+  it('mengirim tepat sejumlah request dan mengelompokkan status, timeout, dan koneksi gagal', async () => {
+    let count = 0;
+    const server = http.createServer((req, res) => {
+      count += 1;
+      if (req.url === '/lambat') return; // Tidak pernah dibalas
+      res.statusCode = count % 2 ? 200 : 500;
+      res.end('x');
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const options = { requests: 10, concurrency: 3, timeoutMs: 2000 };
+
+    const mixed = await testEndpoint(`${base}/`, options);
+    expect(count).toBe(10);
+    expect(mixed).toMatchObject({ success: 5, failed: 5, results: { 200: 5, 500: 5 } });
+
+    const slow = await testEndpoint(`${base}/lambat`, { requests: 2, concurrency: 2, timeoutMs: 50 });
+    expect(slow).toMatchObject({ success: 0, failed: 2, p50: null, results: { timeout: 2 } });
+
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    const down = await testEndpoint(`${base}/`, { requests: 2, concurrency: 1, timeoutMs: 2000 });
+    expect(down).toMatchObject({ failed: 2, results: { 'gagal terhubung': 2 } });
   });
 });
