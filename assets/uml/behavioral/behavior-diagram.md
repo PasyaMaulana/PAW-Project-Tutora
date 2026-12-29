@@ -844,6 +844,7 @@ sequenceDiagram
   participant AA as adminAuth
   participant RL as rateLimiter
   participant AC as adminController
+  participant AS as adminAuthService
 
   A->>B: buka /admin/topics
   B->>R: GET /admin/topics
@@ -860,14 +861,14 @@ sequenceDiagram
     AC-->>B: 429 form login dan pesan tunggu
   else dalam batas
     RL->>AC: login(req, res)
-    AC->>AA: isValidPassword(password)
-    AA-->>AC: hasil timingSafeEqual
+    AC->>AS: isValidPassword(password)
+    AS-->>AC: hasil timingSafeEqual
     alt kata sandi salah
       AC-->>B: 401 form login dan pesan kata sandi salah
     else kata sandi benar
-      AC->>AA: startSession(req, res)
-      AA-->>AC: Set-Cookie tutora_admin (HMAC, HttpOnly, 2 jam)
-      AC-->>B: 302 ke halaman next
+      AC->>AS: createSessionToken()
+      AS-->>AC: token bertanda tangan HMAC
+      AC-->>B: Set-Cookie tutora_admin (HttpOnly, 2 jam), 302 ke halaman next
     end
   end
   B-->>A: halaman hasil
@@ -881,14 +882,11 @@ sequenceDiagram
   participant B as Browser
   participant R as routes/admin.js
   participant AC as adminController
-  participant AA as adminAuth
 
   A->>B: klik Keluar di navbar
   B->>R: POST /admin/logout
   R->>AC: logout(req, res)
-  AC->>AA: endSession(req, res)
-  AA-->>AC: clearCookie tutora_admin
-  AC-->>B: 302 ke beranda dengan pesan sudah keluar
+  AC-->>B: clearCookie tutora_admin, 302 ke beranda dengan pesan sudah keluar
   B-->>A: beranda tanpa menu admin
 ```
 
@@ -1130,7 +1128,7 @@ stateDiagram-v2
 
 ### 2.4.2 Sesi Admin
 
-Status sesi admin yang dikelola `adminAuth` lewat cookie `tutora_admin`.
+Status sesi admin lewat cookie `tutora_admin`: dibuat dan dihapus `adminController`, diperiksa `adminAuth`, dengan token dari `adminAuthService`.
 
 ```mermaid
 stateDiagram-v2
@@ -1139,9 +1137,9 @@ stateDiagram-v2
   HalamanLogin --> HalamanLogin: kata sandi salah (401)
   HalamanLogin --> Dibatasi: lebih dari 5 percobaan per menit (429)
   Dibatasi --> HalamanLogin: 1 menit berlalu
-  HalamanLogin --> SesiAktif: kata sandi benar / startSession()
+  HalamanLogin --> SesiAktif: kata sandi benar / createSessionToken()
   SesiAktif --> SesiAktif: tambah, edit, atau hapus topik
-  SesiAktif --> TanpaSesi: klik Keluar / endSession()
+  SesiAktif --> TanpaSesi: klik Keluar / clearCookie()
   SesiAktif --> Kedaluwarsa: 2 jam berlalu atau SESSION_SECRET diganti
   Kedaluwarsa --> HalamanLogin: buka halaman admin
   TanpaSesi --> [*]

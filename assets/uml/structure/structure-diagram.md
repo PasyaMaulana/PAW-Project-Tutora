@@ -69,11 +69,14 @@ class Topic {
 
 class WebRoutes {
   +GET /
+  +GET /health
+  +GET /ready
   +GET /assistant
   +GET /riwayat
 }
 class ApiRoutes {
   +GET /api/status
+  +GET /api/metrics
   +GET|POST /api/topics
   +GET|PUT|DELETE /api/topics/:id
 }
@@ -110,6 +113,11 @@ class ChatController {
   +page(req, res)
   +historyPage(req, res)
 }
+class MonitoringController {
+  +health(req, res)
+  +ready(req, res)
+  +metrics(req, res)
+}
 class AdminController {
   +loginPage(req, res)
   +login(req, res)
@@ -120,12 +128,20 @@ class AdminController {
 
 class AdminAuth {
   <<middleware>>
-  +isValidPassword(input) boolean
-  +startSession(req, res)
-  +endSession(req, res)
   +loadAdmin(req, res, next)
   +requireAdmin(req, res, next)
   +requireAdminApi(req, res, next)
+}
+class AdminAuthService {
+  <<service>>
+  +isValidPassword(input) boolean
+  +createSessionToken() string
+  +isValidSessionToken(token) boolean
+}
+class RequestMetricsService {
+  <<service>>
+  +record(status, durationMs)
+  +getSummary() object
 }
 class RateLimiter {
   <<middleware>>
@@ -229,7 +245,11 @@ AdminRoutes ..> TopicController : memanggil
 ValidateChatInput ..> PromptGuard : cek injection
 TopicController ..> TopicValidator : validasi
 ApiController ..> TopicValidator : validasi
-AdminController ..> AdminAuth : buat/hapus sesi
+AdminController ..> AdminAuthService : cek kata sandi, buat token
+AdminAuth ..> AdminAuthService : cek token & kata sandi
+WebRoutes ..> MonitoringController : memanggil
+ApiRoutes ..> MonitoringController : memanggil
+MonitoringController ..> RequestMetricsService : getSummary
 
 TopicController ..> Topic : query
 ApiController ..> Topic : query
@@ -364,11 +384,11 @@ flowchart LR
 
   subgraph API["«component» Backend Express 5"]
     ROUTER["«component»<br/>Router<br/>web, api, chat, admin"]
-    MW["«component»<br/>Middleware<br/>securityHeaders, logger, rateLimiter,<br/>validateChatInput, adminAuth"]
-    CTRL["«component»<br/>Controller<br/>topic, api, chat, admin"]
+    MW["«component»<br/>Middleware<br/>securityHeaders, requestId, logger, rateLimiter,<br/>validateChatInput, adminAuth"]
+    CTRL["«component»<br/>Controller<br/>topic, api, chat, admin, monitoring"]
     VAL["«component»<br/>Validator<br/>topicValidator, promptGuard"]
     AISVC["«component»<br/>AI Service<br/>geminiService"]
-    MET["«component»<br/>Metrics Service<br/>metricsService"]
+    MET["«component»<br/>Metrics Service<br/>metricsService, requestMetricsService"]
     ORM["«component»<br/>Model Topic<br/>Sequelize"]
   end
 
@@ -497,12 +517,15 @@ flowchart TB
   RT -. "«import»" .-> CT
   MWP -. "«import»" .-> UT
   MWP -. "«import»" .-> CF
+  MWP -. "«import»" .-> SV
   CT -. "«import»" .-> SV
   CT -. "«import»" .-> UT
   CT -. "«import»" .-> MD
   CT -. "«use» render" .-> FE1
   SV -. "«import»" .-> MD
   SV -. "«import»" .-> CF
+  SV -. "«import»" .-> UT
+  UT -. "«import»" .-> CF
   MD -. "«import»" .-> CF
   TS -. "«import»" .-> RT
   TS -. "«import»" .-> CT

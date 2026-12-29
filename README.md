@@ -17,6 +17,7 @@ Project dipisah menjadi **`backend/`** (server Express berpola MVC: Model, Contr
 ```text
 PAW-Project-Tutora/
 ├── assets/
+│   ├── screenshots/              # Screenshot laporan Week 15
 │   └── uml/
 │       ├── structure/
 │       │   └── structure-diagram.md  # Class, object, component, deployment, package
@@ -26,10 +27,11 @@ PAW-Project-Tutora/
 │   ├── bot/
 │   │   ├── bot.js                # Pendaftaran command & long polling Telegram
 │   │   ├── commands.js           # Daftar command admin
-│   │   ├── adminOnly.js          # Pembatas command khusus admin
-│   │   └── handlers/             # Handler /start, /topik, /statistik
+│   │   ├── handlers/             # Handler /start, /topik, /statistik
+│   │   └── middlewares/
+│   │       └── adminOnly.js      # Pembatas command khusus admin
 │   ├── config/
-│   │   ├── index.js              # Konfigurasi aplikasi, port, & pemuatan .env
+│   │   ├── app.js                # Konfigurasi aplikasi, port, & pemuatan .env
 │   │   ├── database.js           # Koneksi PostgreSQL (Sequelize)
 │   │   ├── gemini.js             # Konfigurasi Gemini: API key, model + cadangan, timeout, batas input, rate limit
 │   │   ├── telegram.js           # Instance Telegram Bot & chat ID admin
@@ -37,19 +39,20 @@ PAW-Project-Tutora/
 │   ├── controllers/
 │   │   ├── apiController.js      # REST API CRUD (/api/topics & /api/status)
 │   │   ├── adminController.js    # Login/logout admin & halaman Kelola Topik (F-11)
+│   │   ├── monitoringController.js # GET /health, /ready, & /api/metrics
 │   │   ├── chatController.js     # AI Tutor (POST /api/chat, GET /api/chat/metrics, halaman /assistant & /riwayat)
 │   │   └── topicController.js    # Katalog publik & form CRUD topik di area Admin
 │   ├── logs/
 │   │   ├── logger.md             # Log request HTTP (Markdown, di-ignore Git)
 │   │   └── chat-metrics.jsonl    # Log metrik AI Tutor untuk Success Metrics PRD (di-ignore Git)
 │   ├── middlewares/
-│   │   ├── logger.js             # Middleware logger (console & markdown)
-│   │   ├── adminAuth.js          # Sesi admin (cookie bertanda tangan) & proteksi halaman/API admin
+│   │   ├── requestId.js          # Header X-Request-Id untuk setiap request
+│   │   ├── logger.js             # Log request (console & markdown) & pencatatan metrik request
+│   │   ├── adminAuth.js          # Penjaga halaman & REST API admin
 │   │   ├── rateLimiter.js        # Rate limiter per IP untuk /api/chat & login admin (F-04, F-11)
 │   │   ├── securityHeaders.js    # Header keamanan helmet & Content Security Policy (Week 12)
 │   │   └── validateChatInput.js  # Validasi mode, pesan, riwayat, jawaban uji & prompt injection (F-04)
 │   ├── models/
-│   │   ├── index.js              # Inisialisasi Sequelize & ekspor model
 │   │   └── topicModel.js         # Model topik pembelajaran & operasi database
 │   ├── routes/
 │   │   ├── api.js                # Routing REST API
@@ -60,10 +63,15 @@ PAW-Project-Tutora/
 │   ├── services/
 │   │   ├── geminiService.js      # Komunikasi Gemini: context database, System Instruction, mode tutor
 │   │   ├── topicService.js       # Logika katalog topik, dipakai bersama web, REST API & bot (DRY)
-│   │   ├── telegramService.js    # Pengiriman notifikasi Telegram ke admin
-│   │   └── metricsService.js     # Pencatatan & ringkasan metrik M-01, M-02, M-03
+│   │   ├── adminAuthService.js   # Pemeriksaan kata sandi & token sesi admin
+│   │   ├── requestMetricsService.js # Metrik request HTTP: p50/p95/p99, status, memori
+│   │   └── metricsService.js     # Metrik AI Tutor: M-01, M-02, M-03
+│   ├── scripts/
+│   │   └── load-test.js          # Script load testing (npm run test:load)
 │   ├── utils/
 │   │   ├── format.js             # Helper format tanggal, parsing levels, validasi ID
+│   │   ├── statistics.js         # Perhitungan persentil
+│   │   ├── telegramNotifier.js   # Pengiriman notifikasi Telegram ke admin
 │   │   ├── telegramFormat.js     # Penyusun teks pesan Telegram
 │   │   ├── promptGuard.js        # Deteksi prompt injection, permintaan di luar cakupan & sanitasi teks
 │   │   ├── topicValidator.js     # Validasi data topik & kata pencarian (level, ikon, panjang teks)
@@ -121,7 +129,8 @@ PAW-Project-Tutora/
 │   ├── week11-tugas.md           # Dokumentasi hasil unit test, integration test & coverage
 │   ├── week12-tugas.md           # Dokumentasi pengujian keamanan (validasi, sanitasi, escape, SQLi, XSS)
 │   ├── week13-tugas.md           # Evaluasi integrasi AI (relevansi, guardrail, latency, konsistensi, token, error)
-│   └── week14-tugas.md           # Integrasi Telegram Bot (notifikasi, command, long polling)
+│   ├── week14-tugas.md           # Integrasi Telegram Bot (notifikasi, command, long polling)
+│   └── week15-tugas.md           # Review kode, refactoring, E2E, load testing & analisis log
 ├── .gitignore
 └── README.md
 ```
@@ -131,7 +140,7 @@ PAW-Project-Tutora/
 ## 🚀 Cara Menjalankan Aplikasi
 
 ### 1. Prasyarat
-- **Node.js** (v18 ke atas) & **npm**
+- **Node.js** (v22.12 ke atas) & **npm**
 - **PostgreSQL** sudah terpasang dan aktif di komputer.
 - Buat database baru di PostgreSQL (misalnya melalui pgAdmin atau terminal psql):
   ```sql
@@ -218,6 +227,7 @@ Akses aplikasi melalui browser:
 - **API Status**: [http://localhost:3000/api/status](http://localhost:3000/api/status)
 - **REST API Topics**: [http://localhost:3000/api/topics](http://localhost:3000/api/topics)
 - **Metrik AI Tutor**: [http://localhost:3000/api/chat/metrics](http://localhost:3000/api/chat/metrics)
+- **Metrik request HTTP**: [http://localhost:3000/api/metrics](http://localhost:3000/api/metrics)
 
 ---
 
@@ -228,6 +238,9 @@ Backend menyediakan endpoint REST API yang terhubung langsung ke database Postgr
 | HTTP Method | Endpoint | Fungsi | Status Code |
 | :--- | :--- | :--- | :--- |
 | **GET** | `/api/status` | Mengecek uptime server & status koneksi database | 200 OK |
+| **GET** | `/api/metrics` | Ringkasan performa request HTTP | 200 OK |
+| **GET** | `/health` | Memeriksa apakah proses server hidup (tanpa database) | 200 OK |
+| **GET** | `/ready` | Memeriksa kesiapan server beserta database | 200 OK / 503 |
 | **GET** | `/api/topics` | Mengambil seluruh data topik dari database | 200 OK |
 | **GET** | `/api/topics?q=kata` | Mencari topik berdasarkan nama, kategori, atau deskripsi (maks. 100 karakter) | 200 OK / 400 Bad Request |
 | **GET** | `/api/topics/:id` | Mengambil detail 1 topik berdasarkan ID | 200 OK / 404 Not Found |
@@ -490,6 +503,7 @@ npm run test:unit          # hanya unit test
 npm run test:integration   # hanya integration test
 npm run test:coverage      # seluruh test + laporan coverage (HTML di backend/coverage/)
 npm run test:watch         # mode watch saat development
+npm run test:load          # load testing (server harus sudah berjalan)
 ```
 
 | Jenis | Cakupan |
@@ -498,6 +512,28 @@ npm run test:watch         # mode watch saat development
 | **Integration test** | CRUD `/api/topics` (termasuk proteksi `X-Admin-Key`), login & kelola topik di area Admin, alur Chat AI `POST /api/chat` (guardrail, model cadangan, Uji Pemahamanku), serta render halaman web |
 
 Hasil pengujian dan screenshot didokumentasikan di [`tugas/week11-tugas.md`](tugas/week11-tugas.md).
+
+> Di Windows, jika semua test gagal dengan pesan `Vitest failed to find the runner`, buka folder project dengan huruf drive kapital (`cd D:\...`, bukan `d:\...`).
+
+### Load Testing
+Script `backend/scripts/load-test.js` mengirim request HTTP sungguhan ke server yang sedang berjalan, lalu menampilkan p50, p95, p99, RPS, dan jumlah tiap status HTTP. Nyalakan server dengan `npm start`, lalu dari terminal lain:
+```bash
+npm run test:load
+npm run test:load -- --requests 1000 --concurrency 50 --endpoints /health,/api/topics
+```
+
+| Opsi | Default |
+| :--- | :--- |
+| `--url` | `http://localhost:3000` |
+| `--requests` (per endpoint) | `200` |
+| `--concurrency` | `20` |
+| `--endpoints` (dipisah koma, hanya GET) | `/health,/,/api/topics` |
+| `--timeout` (ms) | `10000` |
+
+Hasilnya didokumentasikan di [`tugas/week15-tugas.md`](tugas/week15-tugas.md).
+
+### End-to-End Testing
+Alur utama aplikasi, termasuk skenario berhasil dan gagal, diuji lewat browser pada server yang berjalan: [Video E2E Testing Tutora](https://drive.google.com/file/d/1MVyP4U7cEhCKdynA0HLOeLr5pLAhdjrh/view?usp=sharing).
 
 ---
 
@@ -569,10 +605,27 @@ Diagram UML Tutora ditulis dengan Mermaid dan dibagi menjadi dua file:
 
 ---
 
-## 📝 Middleware Logger
-Middleware logger mencatat setiap request HTTP yang masuk ke server:
-1. **Console Terminal**: Menampilkan metode (GET, POST, PUT, DELETE), endpoint, status HTTP, durasi (ms), dan alamat IP.
+## 📝 Logging & Monitoring
+Setiap request mendapat ID unik di header respons `X-Request-Id`. ID yang sama ditulis di log request dan log error server, sehingga satu respons yang bermasalah bisa ditelusuri. File statis (CSS, JS, gambar) tidak dicatat.
+
+1. **Console Terminal**: Menampilkan metode, endpoint, status HTTP, durasi (ms), alamat IP, dan request ID.
 2. **File Log**: Dicatat rapi ke dalam tabel Markdown di file `backend/logs/logger.md`.
+3. **Metrik**: `GET /api/metrics` menampilkan total request, p50/p95/p99, jumlah tiap status HTTP, error 4xx/5xx, dan penggunaan memori. Angkanya disimpan di memori sehingga kembali nol saat server restart; persentil dihitung dari 1.000 request terakhir.
+
+```json
+{
+  "success": true,
+  "data": {
+    "uptimeSeconds": 29,
+    "totalRequests": 3632,
+    "responseTimeMs": { "samples": 1000, "p50": 10.2, "p95": 17.9, "p99": 18.8 },
+    "httpStatus": { "200": 3620, "302": 6, "400": 2, "401": 2, "404": 2 },
+    "errors4xx": 6,
+    "errors5xx": 0,
+    "memoryMB": { "rss": 176.4, "heapUsed": 54 }
+  }
+}
+```
 
 ---
 
@@ -644,10 +697,10 @@ Middleware logger mencatat setiap request HTTP yang masuk ke server:
 ---
 
 ## 👥 Tim Pengembang (Kelompok 4)
-- Abi Nayana Faiq (20240140036)
-- Marchdilo Kemal Hakim (20240140041)
+- Rafi Arif Nugroho (20240140007)
 - Khoirul Arif Pratama (20240140011)
-- Muhammad Zaki Andika (20240140048)
 - Bima Baraja (20240140015)
 - Pasya Achmadinedja Maulana (20240140035)
-- Rafi Arif Nugroho (20240140007)
+- Abi Nayana Faiq (20240140036)
+- Marchdilo Kemal Hakim (20240140041)
+- Muhammad Zaki Andika (20240140048)
