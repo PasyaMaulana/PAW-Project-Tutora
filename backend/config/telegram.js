@@ -1,4 +1,4 @@
-require('./index'); // Memastikan variabel .env sudah dimuat
+require('./app'); // Memastikan variabel .env sudah dimuat
 const { Bot } = require('node-telegram-bot-api');
 
 /**

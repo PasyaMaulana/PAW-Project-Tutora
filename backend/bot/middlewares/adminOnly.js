@@ -1,4 +1,4 @@
-const telegram = require('../config/telegram');
+const telegram = require('../../config/telegram');
 
 /** Apakah pesan berasal dari chat admin (TELEGRAM_CHAT_ID)? */
 function isAdmin(ctx) {

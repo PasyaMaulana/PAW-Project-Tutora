@@ -1,6 +1,6 @@
 /**
  * Integration test Telegram (Week 14)
- * - Notifikasi: HTTP request -> controller -> topicService -> telegramService -> bot.api (di-mock)
+ * - Notifikasi: HTTP request -> controller -> topicService -> telegramNotifier -> bot.api (di-mock)
  * - Command: update Telegram tiruan -> bot -> handler -> service -> balasan (di-mock)
  */
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';

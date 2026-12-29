@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 const fs = require('fs');
-const config = require('../../../config');
+const config = require('../../../config/app');
 const metrics = require('../../../services/metricsService');
 const { extractUsage, buildSystemInstruction } = require('../../../services/geminiService');
 const { allTopics, topicWeb } = require('../../fixtures/topics');

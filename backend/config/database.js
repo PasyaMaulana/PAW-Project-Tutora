@@ -1,5 +1,5 @@
 const { Sequelize } = require('sequelize');
-require('./index'); // Memastikan variabel .env sudah dimuat
+require('./app'); // Memastikan variabel .env sudah dimuat
 
 // Kredensial database diambil dari file .env (tidak di-upload ke GitHub)
 const sequelize = new Sequelize(

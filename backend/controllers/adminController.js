@@ -1,5 +1,5 @@
 const Topic = require('../models/topicModel');
-const config = require('../config');
+const config = require('../config/app');
 const adminConfig = require('../config/admin');
 const { isValidPassword, startSession, endSession } = require('../middlewares/adminAuth');
 

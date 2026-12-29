@@ -42,15 +42,15 @@ describe('Integration: halaman web', () => {
     expect(res.text).toContain('Riwayat Chat');
   });
 
-  it.each([
-    ['/topics', '/#katalog'],
-    ['/topics/create', '/admin/topics/create'],
-    ['/topics/4/edit', '/admin/topics/4/edit'],
-    ['/admin', '/admin/topics'],
-  ])('URL lama/pintasan %s dialihkan ke %s', async (dari, ke) => {
-    const res = await request(app).get(dari);
+  it('pintasan /admin dialihkan ke /admin/topics', async () => {
+    const res = await request(app).get('/admin');
     expect(res.status).toBe(302);
-    expect(res.headers.location).toBe(ke);
+    expect(res.headers.location).toBe('/admin/topics');
+  });
+
+  it.each(['/topics', '/topics/create', '/topics/4/edit'])('tautan lama %s sudah dihapus -> 404', async (url) => {
+    const res = await request(app).get(url);
+    expect(res.status).toBe(404);
   });
 
   it('asset frontend (CSS hasil build & JS) disajikan backend', async () => {

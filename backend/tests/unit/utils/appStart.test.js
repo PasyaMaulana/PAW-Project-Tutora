@@ -1,8 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 const app = require('../../../app');
 const sequelize = require('../../../config/database');
-const db = require('../../../models');
-const Topic = require('../../../models/topicModel');
 
 /** Menunggu promise koneksi database di dalam start() selesai */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -43,12 +41,5 @@ describe('app.js - start() menyalakan server', () => {
     await flush();
 
     expect(console.warn.mock.calls.flat().join(' ')).toContain('Belum dapat terhubung ke database PostgreSQL');
-  });
-});
-
-describe('models/index.js', () => {
-  it('mengekspor koneksi Sequelize dan model Topic', () => {
-    expect(db.sequelize).toBe(sequelize);
-    expect(db.Topic).toBe(Topic);
   });
 });

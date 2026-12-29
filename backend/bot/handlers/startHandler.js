@@ -1,4 +1,4 @@
-const { isAdmin } = require('../adminOnly');
+const { isAdmin } = require('../middlewares/adminOnly');
 const commands = require('../commands');
 
 /**

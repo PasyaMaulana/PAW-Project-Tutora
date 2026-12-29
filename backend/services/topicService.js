@@ -1,6 +1,6 @@
 const Topic = require('../models/topicModel');
 const { validateTopic, validateSearch } = require('../utils/topicValidator');
-const telegram = require('./telegramService');
+const telegram = require('../utils/telegramNotifier');
 
 /**
  * Logika bisnis katalog topik, ditulis SEKALI (prinsip DRY) dan dipakai bersama oleh:

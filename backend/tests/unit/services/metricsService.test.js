@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 const fs = require('fs');
-const config = require('../../../config');
+const config = require('../../../config/app');
 const metrics = require('../../../services/metricsService');
 
 const baris = (data) => data.map((d) => JSON.stringify(d)).join('\n') + '\n';

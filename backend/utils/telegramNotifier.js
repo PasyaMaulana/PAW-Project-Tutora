@@ -1,5 +1,5 @@
 const telegram = require('../config/telegram');
-const format = require('../utils/telegramFormat');
+const format = require('./telegramFormat');
 
 /**
  * Pengiriman pesan Telegram ke admin (Week 14).

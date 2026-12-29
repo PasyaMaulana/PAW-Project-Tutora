@@ -1,6 +1,6 @@
 const Topic = require('../models/topicModel');
 const topicService = require('../services/topicService');
-const config = require('../config');
+const config = require('../config/app');
 const sequelize = require('../config/database');
 
 const SOURCE = 'REST API'; // Ditampilkan di notifikasi Telegram

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 const fs = require('fs');
 const { EventEmitter } = require('events');
-const config = require('../../../config');
+const config = require('../../../config/app');
 const logger = require('../../../middlewares/logger');
 const { initLogFile, escapeMarkdown } = require('../../../middlewares/logger');
 

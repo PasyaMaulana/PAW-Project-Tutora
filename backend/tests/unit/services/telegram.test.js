@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 const { NetworkError, TelegramApiError } = require('node-telegram-bot-api');
 const telegram = require('../../../config/telegram');
-const telegramService = require('../../../services/telegramService');
+const telegramNotifier = require('../../../utils/telegramNotifier');
 const topicService = require('../../../services/topicService');
 const Topic = require('../../../models/topicModel');
 const { startBot, poll } = require('../../../bot/bot');
-const { isAdmin } = require('../../../bot/adminOnly');
+const { isAdmin } = require('../../../bot/middlewares/adminOnly');
 const format = require('../../../utils/telegramFormat');
 const { topicOop } = require('../../fixtures/topics');
 
@@ -18,16 +18,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('services/telegramService', () => {
+describe('utils/telegramNotifier', () => {
   it('mengembalikan true jika pesan terkirim, false jika gagal', async () => {
-    expect(await telegramService.sendToAdmin('halo')).toBe(true);
+    expect(await telegramNotifier.sendToAdmin('halo')).toBe(true);
     bot.api.sendMessage.mockRejectedValue(new Error('x'));
-    expect(await telegramService.sendToAdmin('halo')).toBe(false);
+    expect(await telegramNotifier.sendToAdmin('halo')).toBe(false);
   });
 
   it.each([['token', 'bot', null], ['chat ID', 'adminChatId', '']])('melewati pengiriman jika %s belum diset', async (_, key, value) => {
     telegram[key] = value;
-    expect(await telegramService.sendToAdmin('halo')).toBe(false);
+    expect(await telegramNotifier.sendToAdmin('halo')).toBe(false);
     expect(bot.api.sendMessage).not.toHaveBeenCalled();
   });
 });
@@ -41,7 +41,7 @@ describe('services/topicService', () => {
   });
 });
 
-describe('bot/adminOnly', () => {
+describe('bot/middlewares/adminOnly', () => {
   it('tidak ada yang dianggap admin selama TELEGRAM_CHAT_ID kosong', () => {
     expect(isAdmin({ chatId: 1001 })).toBe(true);
     telegram.adminChatId = '';

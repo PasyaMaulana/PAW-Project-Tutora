@@ -1,5 +1,5 @@
 const { GoogleGenAI } = require('@google/genai');
-require('./index'); // Memastikan variabel .env sudah dimuat
+require('./app'); // Memastikan variabel .env sudah dimuat
 
 // API Key HANYA dibaca dari .env di sisi server dan tidak pernah dikirim ke frontend
 const apiKey = process.env.GEMINI_API_KEY;

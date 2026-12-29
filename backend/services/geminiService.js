@@ -1,6 +1,6 @@
 const { Type } = require('@google/genai');
 const gemini = require('../config/gemini');
-const config = require('../config');
+const config = require('../config/app');
 const Topic = require('../models/topicModel');
 
 const QUIZ_SIZE = 3;

@@ -1,6 +1,6 @@
 const Topic = require('../models/topicModel');
 const topicService = require('../services/topicService');
-const config = require('../config');
+const config = require('../config/app');
 const { DEFAULT_LEVELS } = require('../utils/format');
 
 const ADMIN_LIST = '/admin/topics';

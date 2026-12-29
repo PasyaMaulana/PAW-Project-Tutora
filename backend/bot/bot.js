@@ -1,7 +1,7 @@
 const { isTransientError, isPollConflict } = require('node-telegram-bot-api');
 const telegram = require('../config/telegram');
 const commands = require('./commands');
-const { adminOnly } = require('./adminOnly');
+const { adminOnly } = require('./middlewares/adminOnly');
 const startHandler = require('./handlers/startHandler');
 const topikHandler = require('./handlers/topikHandler');
 const statistikHandler = require('./handlers/statistikHandler');

@@ -1,6 +1,6 @@
 const express = require('express');
 const path = require('path');
-const config = require('./config');
+const config = require('./config/app');
 const logger = require('./middlewares/logger');
 const routes = require('./routes');
 const sequelize = require('./config/database');

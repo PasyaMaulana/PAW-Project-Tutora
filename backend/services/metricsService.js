@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const config = require('../config');
+const config = require('../config/app');
 
 /**
  * Pencatatan metrik AI Tutor ke backend/logs/chat-metrics.jsonl (satu baris JSON per permintaan).

@@ -1,5 +1,5 @@
 const Topic = require('../models/topicModel');
-const config = require('../config');
+const config = require('../config/app');
 const { askTutor, AIServiceError } = require('../services/geminiService');
 const metrics = require('../services/metricsService');
 const { DEFAULT_LEVELS } = require('../utils/format');
