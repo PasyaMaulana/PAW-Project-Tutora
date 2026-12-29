@@ -54,6 +54,7 @@ exports.getAll = async (req, res) => {
       data,
     });
   } catch (err) {
+    console.error(`[${req.id}] API list topic error:`, err.message);
     res.status(500).json({
       success: false,
       message: 'Gagal mengambil data dari database',
@@ -82,6 +83,7 @@ exports.getById = async (req, res) => {
       data: topic,
     });
   } catch (err) {
+    console.error(`[${req.id}] API get topic error:`, err.message);
     res.status(500).json({
       success: false,
       message: 'Gagal mengambil detail data dari database',
@@ -104,7 +106,7 @@ exports.create = async (req, res) => {
       data: result.topic,
     });
   } catch (err) {
-    console.error('API create topic error:', err.message);
+    console.error(`[${req.id}] API create topic error:`, err.message);
     res.status(500).json({ success: false, message: 'Gagal menambahkan data ke database' });
   }
 };
@@ -125,7 +127,7 @@ exports.update = async (req, res) => {
       data: result.topic,
     });
   } catch (err) {
-    console.error('API update topic error:', err.message);
+    console.error(`[${req.id}] API update topic error:`, err.message);
     res.status(500).json({ success: false, message: 'Gagal memperbarui data di database' });
   }
 };
@@ -146,6 +148,7 @@ exports.delete = async (req, res) => {
       data: result.topic,
     });
   } catch (err) {
+    console.error(`[${req.id}] API delete topic error:`, err.message);
     res.status(500).json({
       success: false,
       message: 'Gagal menghapus data dari database',

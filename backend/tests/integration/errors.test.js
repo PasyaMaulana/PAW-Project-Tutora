@@ -41,7 +41,7 @@ describe('Integration: penanganan error global', () => {
       expect(res.status).toBe(500);
       expect(res.body).toEqual({ success: false, message: 'Internal server error' });
       expect(JSON.stringify(res.body)).not.toContain('rahasia');
-      expect(console.error).toHaveBeenCalledWith('Internal server error:', expect.any(Error)); // detail tetap tercatat di server
+      expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/^\[req-.+\] Internal server error:$/), expect.any(Error)); // detail tetap tercatat di server
     });
 
     it('halaman web membalas 500 jika template gagal dirender', async () => {

@@ -1,5 +1,6 @@
 const express = require('express');
 const apiController = require('../controllers/apiController');
+const monitoringController = require('../controllers/monitoringController');
 const chatRoutes = require('./chat');
 const { requireAdminApi } = require('../middlewares/adminAuth');
 
@@ -9,6 +10,7 @@ const router = express.Router();
 // Endpoint Status Server (Poin 2 Tugas)
 // ============================================================================
 router.get('/status', apiController.status);
+router.get('/metrics', monitoringController.metrics); // Performa request HTTP (Week 15)
 
 // ============================================================================
 // Endpoint REST API CRUD Resource Topics (Poin 2 Tugas)

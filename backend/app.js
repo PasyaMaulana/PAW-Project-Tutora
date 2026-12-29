@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const config = require('./config/app');
+const requestId = require('./middlewares/requestId');
 const logger = require('./middlewares/logger');
 const routes = require('./routes');
 const sequelize = require('./config/database');
@@ -23,10 +24,11 @@ app.locals.formatTanggal = formatTanggal;
 
 // Konfigurasi Middlewares
 app.use(securityHeaders); // Header keamanan + Content Security Policy (lapisan tambahan anti-XSS)
+app.use(express.static(path.join(FRONTEND_DIR, 'public'))); // File statis (logo, JS, gambar), tidak ikut dicatat
+app.use(requestId); // Header X-Request-Id
+app.use(logger); // Dipasang sebelum body parser agar request dengan body rusak / terlalu besar ikut tercatat
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(FRONTEND_DIR, 'public'))); // File statis (logo, JS, gambar)
-app.use(logger); // Middleware Logger Request (Poin 3 Tugas)
 
 // Penanda status admin (dari cookie sesi) & menu aktif pada navbar
 app.use(loadAdmin);
@@ -68,7 +70,7 @@ app.use((err, req, res, next) => {
   }
 
   // Error tak terduga: detail hanya dicatat di server, tidak dikirim ke pengguna
-  console.error('Internal server error:', err);
+  console.error(`[${req.id}] Internal server error:`, err);
   if (isApi) {
     return res.status(500).json({
       success: false,
@@ -91,7 +93,9 @@ function start() {
     console.log(`📡 API Status   : http://localhost:${config.port}/api/status`);
     console.log(`📚 API Topics   : http://localhost:${config.port}/api/topics`);
     console.log(`🤖 API Chat     : POST http://localhost:${config.port}/api/chat`);
-    console.log(`📊 API Metrics  : http://localhost:${config.port}/api/chat/metrics`);
+    console.log(`📊 Metrik AI    : http://localhost:${config.port}/api/chat/metrics`);
+    console.log(`📈 Metrik HTTP  : http://localhost:${config.port}/api/metrics`);
+    console.log(`💓 Health/Ready : http://localhost:${config.port}/health dan /ready`);
     console.log(`💬 AI Tutor     : http://localhost:${config.port}/assistant`);
     console.log(`🕘 Riwayat      : http://localhost:${config.port}/riwayat`);
     console.log(`🔐 Admin        : http://localhost:${config.port}/admin`);

@@ -3,6 +3,7 @@ const fs = require('fs');
 const { EventEmitter } = require('events');
 const config = require('../../../config/app');
 const logger = require('../../../middlewares/logger');
+const requestMetrics = require('../../../services/requestMetricsService');
 const { initLogFile, escapeMarkdown } = require('../../../middlewares/logger');
 
 /** Response tiruan yang bisa memicu event 'finish' seperti response Express */
@@ -17,14 +18,16 @@ describe('middlewares/logger', () => {
     config.fileLogging = false; // Kembalikan ke mode test
   });
 
-  it('dinonaktifkan saat test otomatis dan langsung memanggil next', () => {
+  it('tidak menulis ke file saat test otomatis, tetapi metrik tetap dicatat', () => {
     const appendFile = vi.spyOn(fs, 'appendFile');
+    requestMetrics.reset();
     const next = vi.fn();
     const res = makeRes();
     logger({ method: 'GET', originalUrl: '/' }, res, next);
     res.emit('finish');
     expect(next).toHaveBeenCalled();
     expect(appendFile).not.toHaveBeenCalled();
+    expect(requestMetrics.getSummary().totalRequests).toBe(1);
   });
 
   it('mencatat method, URL, status, dan IP ke console & file setelah respons selesai', () => {
@@ -34,14 +37,14 @@ describe('middlewares/logger', () => {
     const next = vi.fn();
     const res = makeRes(201);
 
-    logger({ method: 'POST', originalUrl: '/api/topics', ip: '127.0.0.1' }, res, next);
+    logger({ method: 'POST', originalUrl: '/api/topics', ip: '127.0.0.1', id: 'req-1' }, res, next);
     expect(next).toHaveBeenCalled();
     expect(appendFile).not.toHaveBeenCalled(); // Belum dicatat sebelum respons selesai
 
     res.emit('finish');
     expect(log.mock.calls[0][0]).toContain('POST /api/topics | Status: 201');
     const baris = appendFile.mock.calls[0][1];
-    expect(baris).toMatch(/\| POST \| \/api\/topics \| 201 \| [\d.]+ ms \| 127\.0\.0\.1 \|/);
+    expect(baris).toMatch(/\| POST \| \/api\/topics \| 201 \| [\d.]+ ms \| 127\.0\.0\.1 \| req-1 \|/);
   });
 
   it('memakai alamat socket bila req.ip tidak tersedia & melaporkan gagal tulis file', () => {

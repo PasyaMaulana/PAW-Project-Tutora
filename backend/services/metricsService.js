@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('../config/app');
+const { percentile } = require('../utils/statistics');
 
 /**
  * Pencatatan metrik AI Tutor ke backend/logs/chat-metrics.jsonl (satu baris JSON per permintaan).
@@ -56,13 +57,6 @@ function readEntries() {
   } catch (_) {
     return [];
   }
-}
-
-function percentile(values, p) {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const idx = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);
-  return sorted[idx];
 }
 
 const pct = (part, total) => (total ? Math.round((part / total) * 1000) / 10 : null);
