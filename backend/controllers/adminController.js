@@ -1,7 +1,15 @@
 const Topic = require('../models/topicModel');
 const config = require('../config/app');
 const adminConfig = require('../config/admin');
-const { isValidPassword, startSession, endSession } = require('../middlewares/adminAuth');
+const { isValidPassword, createSessionToken } = require('../services/adminAuthService');
+
+/** Opsi cookie sesi; dipakai saat memasang dan menghapus cookie agar keduanya selalu cocok. */
+const cookieOptions = (req) => ({
+  httpOnly: true, // Tidak bisa dibaca JavaScript di browser
+  sameSite: 'lax', // Cookie tidak ikut pada POST lintas situs (mitigasi CSRF)
+  secure: req.secure, // Otomatis aktif saat aplikasi berjalan di HTTPS
+  path: '/',
+});
 
 /** Hanya izinkan redirect ke halaman admin internal (mencegah open redirect). */
 function safeNext(next) {
@@ -39,7 +47,7 @@ exports.login = (req, res) => {
   if (!isValidPassword(req.body.password)) {
     return renderLogin(res, { error: 'Kata sandi admin salah.', next, status: 401 });
   }
-  startSession(req, res);
+  res.cookie(adminConfig.cookieName, createSessionToken(), { ...cookieOptions(req), maxAge: adminConfig.sessionMaxAgeMs });
   return res.redirect(next);
 };
 
@@ -58,7 +66,7 @@ exports.loginLimited = (req, res, retryAfter) => {
  * POST /admin/logout
  */
 exports.logout = (req, res) => {
-  endSession(req, res);
+  res.clearCookie(adminConfig.cookieName, cookieOptions(req));
   res.redirect('/?success=' + encodeURIComponent('Kamu sudah keluar dari area admin'));
 };
 

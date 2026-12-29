@@ -1,35 +1,11 @@
-const crypto = require('crypto');
 const adminConfig = require('../config/admin');
+const { isValidPassword, isValidSessionToken } = require('../services/adminAuthService');
 
 /**
- * Autentikasi Admin tanpa akun (F-11, US-10).
- * - Halaman web: cookie sesi bertanda tangan HMAC (HttpOnly, SameSite=Lax, berlaku 2 jam)
+ * Penjaga akses admin (F-11, US-10). Pemeriksaan kata sandi & token ada di services/adminAuthService.js.
+ * - Halaman web: cookie sesi bertanda tangan HMAC
  * - REST API  : header "X-Admin-Key: <ADMIN_PASSWORD>" (untuk pengujian Postman) atau cookie sesi
  */
-
-const sha256 = (text) => crypto.createHash('sha256').update(String(text)).digest();
-const sign = (value) => crypto.createHmac('sha256', adminConfig.sessionSecret).update(value).digest('hex');
-
-/** Perbandingan kata sandi yang aman dari timing attack. */
-function isValidPassword(input) {
-  if (!adminConfig.isConfigured || typeof input !== 'string' || !input) return false;
-  return crypto.timingSafeEqual(sha256(input), sha256(adminConfig.password));
-}
-
-/** Token sesi: "<waktu kedaluwarsa>.<tanda tangan HMAC>" */
-function createSessionToken() {
-  const expires = String(Date.now() + adminConfig.sessionMaxAgeMs);
-  return `${expires}.${sign(expires)}`;
-}
-
-function isValidSessionToken(token) {
-  if (!adminConfig.isConfigured || typeof token !== 'string') return false;
-  const [expires, signature] = token.split('.');
-  if (!expires || !signature || !/^\d+$/.test(expires) || Number(expires) < Date.now()) return false;
-  const expected = Buffer.from(sign(expires), 'hex');
-  const actual = Buffer.from(signature, 'hex');
-  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
-}
 
 /** Membaca cookie dari header tanpa library tambahan. */
 function readCookie(req, name) {
@@ -42,25 +18,6 @@ function readCookie(req, name) {
     }
   }
   return null;
-}
-
-function cookieOptions(req) {
-  return {
-    httpOnly: true,                 // Tidak bisa dibaca JavaScript di browser
-    sameSite: 'lax',                // Cookie tidak ikut pada POST lintas situs (mitigasi CSRF)
-    secure: req.secure,             // Otomatis aktif saat aplikasi berjalan di HTTPS
-    path: '/',
-    maxAge: adminConfig.sessionMaxAgeMs,
-  };
-}
-
-function startSession(req, res) {
-  res.cookie(adminConfig.cookieName, createSessionToken(), cookieOptions(req));
-}
-
-function endSession(req, res) {
-  const { maxAge, ...opts } = cookieOptions(req);
-  res.clearCookie(adminConfig.cookieName, opts);
 }
 
 function hasAdminSession(req) {
@@ -89,4 +46,4 @@ function requireAdminApi(req, res, next) {
   });
 }
 
-module.exports = { isValidPassword, startSession, endSession, loadAdmin, requireAdmin, requireAdminApi };
+module.exports = { loadAdmin, requireAdmin, requireAdminApi };

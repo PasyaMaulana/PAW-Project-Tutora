@@ -49,7 +49,9 @@ describe('controllers/adminController', () => {
     it('memasang cookie sesi lalu redirect saat kata sandi benar', () => {
       const res = makeRes();
       adminController.login({ body: { password: adminPassword, next: '/admin/topics/create' }, secure: false }, res);
-      expect(res.cookie).toHaveBeenCalledWith(adminConfig.cookieName, expect.any(String), expect.objectContaining({ httpOnly: true }));
+      expect(res.cookie).toHaveBeenCalledWith(adminConfig.cookieName, expect.any(String), expect.objectContaining({
+        httpOnly: true, sameSite: 'lax', path: '/', maxAge: adminConfig.sessionMaxAgeMs,
+      }));
       expect(res.redirect).toHaveBeenCalledWith('/admin/topics/create');
     });
 
@@ -75,7 +77,7 @@ describe('controllers/adminController', () => {
   it('logout menghapus cookie lalu kembali ke beranda', () => {
     const res = makeRes(true);
     adminController.logout({ secure: false }, res);
-    expect(res.clearCookie).toHaveBeenCalledWith(adminConfig.cookieName, expect.any(Object));
+    expect(res.clearCookie).toHaveBeenCalledWith(adminConfig.cookieName, expect.objectContaining({ httpOnly: true, sameSite: 'lax', path: '/' }));
     expect(res.redirect.mock.calls[0][0]).toMatch(/^\/\?success=/);
   });
 

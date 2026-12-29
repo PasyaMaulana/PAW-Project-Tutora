@@ -1,44 +1,18 @@
 import { describe, it, expect, vi } from 'vitest';
-const {
-  isValidPassword, startSession, endSession, loadAdmin, requireAdmin, requireAdminApi,
-} = require('../../../middlewares/adminAuth');
+const { loadAdmin, requireAdmin, requireAdminApi } = require('../../../middlewares/adminAuth');
+const { createSessionToken } = require('../../../services/adminAuthService');
 const adminConfig = require('../../../config/admin');
-const { adminPassword, wrongPassword } = require('../../fixtures/admin');
+const { adminPassword } = require('../../fixtures/admin');
 
-/** Membuat cookie sesi admin yang valid lewat startSession */
+/** Membuat cookie sesi admin yang valid */
 function issueCookie() {
-  const res = { cookie: vi.fn() };
-  startSession({ secure: false }, res);
-  const [name, token, options] = res.cookie.mock.calls[0];
-  return { header: `${name}=${encodeURIComponent(token)}`, name, token, options };
+  const name = adminConfig.cookieName;
+  const token = createSessionToken();
+  return { header: `${name}=${encodeURIComponent(token)}`, name, token };
 }
 
 describe('middlewares/adminAuth (F-11)', () => {
-  describe('isValidPassword', () => {
-    it('menerima kata sandi admin yang benar', () => {
-      expect(isValidPassword(adminPassword)).toBe(true);
-    });
-
-    it('menolak kata sandi salah, kosong, atau bukan string', () => {
-      expect(isValidPassword(wrongPassword)).toBe(false);
-      expect(isValidPassword('')).toBe(false);
-      expect(isValidPassword(undefined)).toBe(false);
-    });
-  });
-
   describe('sesi cookie', () => {
-    it('startSession memasang cookie HttpOnly & SameSite=Lax', () => {
-      const { name, options } = issueCookie();
-      expect(name).toBe(adminConfig.cookieName);
-      expect(options).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/' });
-    });
-
-    it('endSession menghapus cookie sesi', () => {
-      const res = { clearCookie: vi.fn() };
-      endSession({ secure: false }, res);
-      expect(res.clearCookie).toHaveBeenCalledWith(adminConfig.cookieName, expect.objectContaining({ httpOnly: true }));
-    });
-
     it('loadAdmin menandai pengunjung dengan cookie valid sebagai admin', () => {
       const { header } = issueCookie();
       const res = { locals: {} };
