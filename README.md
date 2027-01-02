@@ -42,6 +42,8 @@ PAW-Project-Tutora/
 │   │   ├── monitoringController.js # GET /health, /ready, & /api/metrics
 │   │   ├── chatController.js     # AI Tutor (POST /api/chat, GET /api/chat/metrics, halaman /assistant & /riwayat)
 │   │   └── topicController.js    # Katalog publik & form CRUD topik di area Admin
+│   ├── database/
+│   │   └── schema.sql            # Gambaran struktur tabel topics (PostgreSQL)
 │   ├── logs/
 │   │   ├── logger.md             # Log request HTTP (Markdown, di-ignore Git)
 │   │   └── chat-metrics.jsonl    # Log metrik AI Tutor untuk Success Metrics PRD (di-ignore Git)
@@ -191,6 +193,8 @@ Dari folder `backend/`, jalankan perintah berikut untuk menyinkronkan tabel `top
 cd backend
 npm run seed
 ```
+
+> Struktur tabel `topics` dapat dilihat di [`backend/database/schema.sql`](backend/database/schema.sql). File ini hanya gambaran dan tidak wajib dijalankan, karena tabel dibuat otomatis oleh Sequelize dari `backend/models/topicModel.js`.
 
 ### 4. Build CSS Frontend (Tailwind)
 File `frontend/public/css/tailwind.css` sudah tersedia di repository, jadi langkah ini **hanya perlu** jika kamu mengubah tampilan (class Tailwind di file `.ejs` / `.js`, `tailwind.config.js`, atau `src/styles.css`). Jalankan dari folder `frontend/`:
